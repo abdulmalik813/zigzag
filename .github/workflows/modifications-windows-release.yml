@@ -22,9 +22,6 @@ jobs:
   build:
     name: Build zigzag-${{ inputs.tag }}-x86_64-windows
     runs-on: windows-latest
-    # One name for Azure to trust whatever tag or branch the run is at
-    # (RELEASE.md, "Signing").
-    environment: windows-release
     steps:
       - name: Resolve tag
         id: tag
@@ -152,7 +149,6 @@ jobs:
         shell: bash
         run: bash packaging/letters.sh --share "dist/${{ steps.stage.outputs.name }}"
 
-
       - name: Build zip and installer
         id: package
         shell: pwsh
@@ -179,7 +175,6 @@ jobs:
           if (-not (Test-Path $setup)) { throw "Inno Setup didn't write $setup" }
           "zip=$zip"     | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "setup=$setup" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
 
       # Install, look at what the installer left, and uninstall, on the
       # runner: a broken installer never reaches the release.
@@ -256,7 +251,6 @@ jobs:
           Get-Content $sums
           "sums=$sums" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-
       - name: Upload to GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -274,7 +268,7 @@ jobs:
             "${{ steps.package.outputs.setup }}" "${{ steps.package.outputs.zip }}" `
             "${{ steps.sums.outputs.sums }}"
 
-      - name: Verify the uploaded Windows update
+      - name: Verify the uploaded Windows files
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh

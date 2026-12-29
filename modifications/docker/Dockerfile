@@ -1,6 +1,8 @@
 # ZigZag with the files in modifications/ applied, as a Linux container image.
 # Build from the repository root:
 #   docker build -f modifications/docker/Dockerfile -t zigzag-yunfu .
+# Uses BuildKit cache mounts (Docker 23 and newer have BuildKit on by default)
+# so repeated builds reuse the Cargo registry and the compiled dependencies.
 
 FROM rust:1-bookworm AS build
 
@@ -16,15 +18,21 @@ WORKDIR /src
 COPY . .
 
 # modifications/apply.sh checks the tree with git, so make a baseline commit
-# for the copied sources first.
-RUN git init -q \
+# for the copied sources first. The cache-mounted target folder is not part of
+# the image, so the three programs are copied to /out in the same step.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    git init -q \
     && git add -A \
     && git -c user.name=build -c user.email=build@localhost commit -qm base \
     && bash modifications/apply.sh apply \
     && cargo build --locked --release --features gui,ble,connect-direct \
         --bin zigzag-studio --bin zigzag --bin zigzag-mcp \
     && ./target/release/zigzag-studio --help | grep -q 'usage: zigzag-studio' \
-    && ./target/release/zigzag --version
+    && ./target/release/zigzag --version \
+    && mkdir -p /out \
+    && cp target/release/zigzag-studio target/release/zigzag \
+          target/release/zigzag-mcp /out/
 
 FROM debian:bookworm-slim AS runtime
 
@@ -39,9 +47,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # The programs look for fonts beside themselves (fonts/fonts.json).
 WORKDIR /opt/zigzag
-COPY --from=build /src/target/release/zigzag-studio \
-                  /src/target/release/zigzag \
-                  /src/target/release/zigzag-mcp ./
+COPY --from=build /out/zigzag-studio /out/zigzag /out/zigzag-mcp ./
 COPY --from=build /src/fonts ./fonts
 COPY --from=build /src/LICENSE /src/NOTICE /src/THIRD-PARTY-NOTICES.md ./
 
