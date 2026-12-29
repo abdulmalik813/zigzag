@@ -1,3 +1,7 @@
+# Disabled on this fork. It cannot run: the workflows that run the modified
+# app instead are modifications-windows-release.yml and
+# modifications-docker.yml.
+
 name: Tests
 
 # The whole test suite, the studio's included, on the three systems ZigZag
@@ -5,10 +9,7 @@ name: Tests
 # release's branch (0.1.25). Formatting and lints aren't checked here.
 
 on:
-  push:
-    branches: [main, "[0-9]+.[0-9]+.[0-9]+"]
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

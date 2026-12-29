@@ -1,34 +1,52 @@
+# Copy of windows-release.yml for this fork, word for word, with the files
+# in modifications/ applied before the build. It runs instead of the original
+# windows-release.yml, which is disabled, and uploads the modified installer
+# and zip to this repository's release.
+
 name: Modifications Windows release
 
-# The same Windows installer and zip build as windows-release.yml, with the
-# files in modifications/ applied to the tagged source. Run it by hand
-# after the original Windows release workflow has attached its downloads:
-# the patched files are then attached to the same release in their place.
+# Builds the Windows installer and zip for a ZigZag release and uploads
+# them to the matching GitHub release. The Mac flow still drives release
+# creation (packaging/macos/publish-release.sh); this workflow fires once
+# that release is published, so every download ends up on the same release
+# page. Use workflow_dispatch to retry or to build without the Mac flow.
 #
-# The build is unsigned and automatic updates are off, as for a fork.
+# Official releases require Azure Artifact Signing (RELEASE.md, "Signing").
+# Forks can still build unsigned copies without automatic updates.
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag (e.g. v0.1.28) to build with the modifications and attach to.
+        description: Existing release tag (e.g. v0.1.0) to build and attach to.
         required: true
         type: string
 
 permissions:
   contents: write
+  # Signing in to Azure without a stored password (OpenID Connect).
+  id-token: write
 
 jobs:
   build:
-    name: Build zigzag-${{ inputs.tag }}-x86_64-windows
+    name: Build zigzag-${{ github.event.release.tag_name || inputs.tag }}-x86_64-windows
     runs-on: windows-latest
+    # One name for Azure to trust whatever tag or branch the run is at
+    # (RELEASE.md, "Signing").
+    environment: windows-release
     steps:
       - name: Resolve tag
         id: tag
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
         run: |
+          if ($env:GITHUB_REPOSITORY -eq 'simpsoka/zigzag' -and -not $env:SIGNING_ACCOUNT) {
+            throw "Official Windows releases require Azure Artifact Signing."
+          }
           $tag = $env:RELEASE_TAG
           if (-not $tag) { throw "No tag provided." }
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Expected a vX.Y.Z tag, got $tag" }
@@ -149,6 +167,31 @@ jobs:
         shell: bash
         run: bash packaging/letters.sh --share "dist/${{ steps.stage.outputs.name }}"
 
+      - name: Sign in to Azure
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # The executables are signed before they go into the zip and the
+      # installer, so both carry signed copies.
+      - name: Sign the executables
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\${{ steps.stage.outputs.stage }}
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ZigZag
+          description-url: https://zigzag.diy
+
       - name: Build zip and installer
         id: package
         shell: pwsh
@@ -175,6 +218,32 @@ jobs:
           if (-not (Test-Path $setup)) { throw "Inno Setup didn't write $setup" }
           "zip=$zip"     | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "setup=$setup" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Sign the installer
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\${{ steps.package.outputs.setup }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ZigZag
+          description-url: https://zigzag.diy
+
+      - name: Check the signatures
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem "${{ steps.stage.outputs.stage }}" -Filter '*.exe') +
+                   @(Get-Item "${{ steps.package.outputs.setup }}")
+          foreach ($file in $files) {
+            $sig = Get-AuthenticodeSignature $file.FullName
+            if ($sig.Status -ne 'Valid') { throw "$($file.Name) isn't validly signed: $($sig.StatusMessage)" }
+            "$($file.Name): signed by $($sig.SignerCertificate.Subject)"
+          }
 
       # Install, look at what the installer left, and uninstall, on the
       # runner: a broken installer never reaches the release.
@@ -251,6 +320,43 @@ jobs:
           Get-Content $sums
           "sums=$sums" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
+      # 0.1.26 is the first Windows updater. Exercise its helper even
+      # when the person installing the update skipped several releases.
+      - name: Find previous stable Windows release
+        if: github.repository == 'simpsoka/zigzag'
+        id: baseline
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ver = [version]'${{ steps.tag.outputs.version }}'
+          $first = [version]'0.1.26'
+          if ($ver -lt $first) { return } # Manual build of a pre-updater tag.
+          $previous = $first
+          if ($ver -gt $first) {
+            $tags = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not list releases' }
+            $previous = $tags | Where-Object { $_ -cmatch '^v\d+\.\d+\.\d+$' } |
+              ForEach-Object { [version]$_.Substring(1) } |
+              Where-Object { $_ -ge $first -and $_ -lt $ver } |
+              Sort-Object -Descending | Select-Object -First 1
+            if (-not $previous) { throw 'No published Windows updater baseline' }
+          }
+          "previous=$previous" >> $env:GITHUB_OUTPUT
+
+      - name: Verify signed Windows updates and editor relaunch
+        if: steps.baseline.outputs.previous != ''
+        shell: pwsh
+        timeout-minutes: 35
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          ZIGZAG_OFFICIAL_BUILD: '1'
+        run: |
+          $baselines = @('0.1.26', '${{ steps.baseline.outputs.previous }}') | Select-Object -Unique
+          foreach ($baseline in $baselines) {
+            & .\packaging-ref\packaging\windows\verify-update.ps1 -Version '${{ steps.tag.outputs.version }}' -Baseline $baseline
+          }
+
       - name: Upload to GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -268,7 +374,7 @@ jobs:
             "${{ steps.package.outputs.setup }}" "${{ steps.package.outputs.zip }}" `
             "${{ steps.sums.outputs.sums }}"
 
-      - name: Verify the uploaded Windows files
+      - name: Verify the uploaded Windows update
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh

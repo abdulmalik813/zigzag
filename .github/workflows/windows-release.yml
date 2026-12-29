@@ -1,3 +1,6 @@
+# Disabled on this fork. It cannot run: modifications-windows-release.yml is
+# the copy that runs the modified app instead.
+
 name: Windows release
 
 # Builds the Windows installer and zip for a ZigZag release and uploads
@@ -10,14 +13,7 @@ name: Windows release
 # Forks can still build unsigned copies without automatic updates.
 
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag (e.g. v0.1.0) to build and attach to.
-        required: true
-        type: string
+  workflow_call:
 
 permissions:
   contents: write

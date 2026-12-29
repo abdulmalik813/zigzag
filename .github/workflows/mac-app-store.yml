@@ -1,17 +1,13 @@
+# Disabled on this fork. It cannot run: the workflows that run the modified
+# app instead are modifications-windows-release.yml and
+# modifications-docker.yml.
+
 name: Mac App Store
 
 # Independent of the Developer ID DMG and the Windows release.
 # See packaging/macos/app-store.md before enabling uploads.
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      upload:
-        description: Upload to App Store Connect (select a published stable release tag)
-        required: true
-        type: boolean
-        default: false
+  workflow_call:
 
 permissions:
   contents: read

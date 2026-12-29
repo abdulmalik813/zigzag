@@ -4,7 +4,9 @@ name: Modifications Docker image
 # the files in modifications/ applied. Pull requests build it to check the
 # change; pushes to main and version branches, release tags, and manual runs
 # on those refs also push the image to GitHub Container Registry
-# (ghcr.io/<owner>/zigzag-yunfu). The original workflows stay untouched.
+# (ghcr.io/<owner>/zigzag-yunfu). The original workflows are disabled and no
+# longer run; this workflow and modifications-windows-release.yml run the
+# modified app instead.
 
 on:
   pull_request:
