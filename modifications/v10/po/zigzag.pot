@@ -14564,11 +14564,11 @@ msgid "Search Network"
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Look for a printer on this network and on 192.168.2.x"
+msgid "Look for a printer on this network"
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Printer IP, e.g. 192.168.2.50"
+msgid "Printer IP address"
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs

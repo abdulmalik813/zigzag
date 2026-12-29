@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.31 — 2026-12-29
+
+- **Top Wisdom Connect** now uses the printer's real network protocol: it
+  sends the status handshake, waits for each upload chunk acknowledgment and
+  retries dropped download connections. File listing, upload and download
+  work with the real printer.
+- The printer search now scans the local network from the computer's current
+  address, without hard-coded printer addresses.
+- The Top Wisdom Connect window matches ZigZag Connect's fonts, spacing,
+  body text and dialog buttons.
+- On Windows, unsigned releases from this fork can now update from inside
+  the app. Install 0.1.31 manually once; later releases update in the app.
+
 ## 0.1.30 — 2026-12-29
 
 - The printer feature uses the **Top Wisdom** name everywhere: the window,
