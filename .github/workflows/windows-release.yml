@@ -90,11 +90,6 @@ jobs:
           python -m pip install --upgrade --quiet pillow
           python packaging/windows/make-icon.py
 
-      - name: Apply modifications
-        if: hashFiles('modifications/apply.sh') != ''
-        shell: bash
-        run: bash modifications/apply.sh apply
-
       - name: Build release binaries
         shell: pwsh
         env:
@@ -108,11 +103,6 @@ jobs:
           --features gui,ble
           --target x86_64-pc-windows-msvc
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
-
-      - name: Restore original files
-        if: always() && hashFiles('modifications/apply.sh') != ''
-        shell: bash
-        run: bash modifications/apply.sh revert
 
       - name: Stage release folder
         id: stage

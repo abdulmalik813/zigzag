@@ -148,21 +148,11 @@ jobs:
           chmod +x "$RUNNER_TEMP/wasm-opt-bin/wasm-opt"
           echo "$RUNNER_TEMP/wasm-opt-bin" >> "$GITHUB_PATH"
 
-      - name: Apply modifications
-        if: hashFiles('source/modifications/apply.sh') != ''
-        working-directory: source
-        run: bash modifications/apply.sh apply
-
       - name: Build, test and pack
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           PACKAGE_VERSION: ${{ steps.release.outputs.package }}
         run: bash packaging/web/package.sh source "$RELEASE_VERSION" "$PACKAGE_VERSION"
-
-      - name: Restore original files
-        if: always() && hashFiles('source/modifications/apply.sh') != ''
-        working-directory: source
-        run: bash modifications/apply.sh revert
 
       - name: Save the tested package
         uses: actions/upload-artifact@v7

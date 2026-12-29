@@ -61,18 +61,8 @@ jobs:
         with:
           cache-on-failure: true
 
-      - name: Apply modifications
-        if: hashFiles('modifications/apply.sh') != ''
-        shell: bash
-        run: bash modifications/apply.sh apply
-
       - name: Build
         run: cargo test --locked --features gui,connect-direct --no-run
 
       - name: Test
         run: cargo test --locked --features gui,connect-direct --no-fail-fast
-
-      - name: Restore original files
-        if: always() && hashFiles('modifications/apply.sh') != ''
-        shell: bash
-        run: bash modifications/apply.sh revert
