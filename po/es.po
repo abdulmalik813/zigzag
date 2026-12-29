@@ -5365,7 +5365,7 @@ msgstr "Grosor del hilo"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Solo para la vista previa. No cambia la separación entre puntadas ni los archivos de máquina."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -9283,7 +9283,7 @@ msgstr "Ocultar otros"
 msgid "Minimize"
 msgstr "Minimizar"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Zoom"
 
@@ -10729,10 +10729,6 @@ msgid "Shortcuts"
 msgstr "Atajos"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Teclas de zoom"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Tecla {key}"
 
@@ -10823,6 +10819,14 @@ msgstr "Esta versión"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Buscar ahora"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Tamaño de pantalla"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Tamaño diagonal de este monitor, usado para Tamaño real (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14703,6 +14707,10 @@ msgid "Connect {name}"
 msgstr "Conectar {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Zoom: 100 % es el tamaño real del diseño en esta pantalla (calibrado)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Zoom: 100 % es el tamaño real del diseño en esta pantalla"
 
@@ -14713,6 +14721,10 @@ msgstr "Zoom: esta pantalla no indica su tamaño, así que 100 % es aproximadame
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Zoom %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Tamaño de pantalla…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

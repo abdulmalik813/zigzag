@@ -5385,7 +5385,7 @@ msgstr "İplik kalınlığı"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Yalnızca önizleme. Dikiş aralığı ve makine dosyaları değişmez."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -9355,7 +9355,7 @@ msgstr "Diğerlerini Gizle"
 msgid "Minimize"
 msgstr "Simge Durumuna Küçült"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Büyüt"
 
@@ -10801,10 +10801,6 @@ msgid "Shortcuts"
 msgstr "Kısayollar"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Yakınlaştırma Tuşları"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Tuş {key}"
 
@@ -10895,6 +10891,14 @@ msgstr "Bu sürüm"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Şimdi Denetle"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Ekran boyutu"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Bu monitörün köşegen boyutu, Gerçek Boyut (%100) için kullanılır"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -15043,6 +15047,10 @@ msgid "Connect {name}"
 msgstr "Bağlan: {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Yakınlaştırma: %100, tasarımın bu ekrandaki gerçek boyutudur (kalibre edildi)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Yakınlaştırma: %100, tasarımın bu ekrandaki gerçek boyutudur"
 
@@ -15053,6 +15061,10 @@ msgstr "Yakınlaştırma: bu ekran boyutunu bildirmiyor, bu yüzden %100 yaklaş
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Yakınlaştırma %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Ekran boyutu…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

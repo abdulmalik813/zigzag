@@ -153,6 +153,11 @@
   installed the letters stay stitches, and ZigZag says which font to add.
   Embrilliance's own fonts, fills, satin borders and text on a circle stay
   stitches.
+- **Screen size** in **Settings › General** (and **Screen Size…** in the
+  status bar's zoom menu) lets you set each monitor's diagonal size in
+  inches so **View › Actual Size** (`100%`) matches real dimensions, and
+  Linux now reads your monitor's size automatically on both Wayland and
+  X11.
 
 ## 0.1.28 — 2026-12-24
 

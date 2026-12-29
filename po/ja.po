@@ -5292,7 +5292,7 @@ msgstr "糸の太さ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "プレビューのみ。ステッチの間隔やミシン用ファイルは変わりません。"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "リセット"
 
@@ -9173,7 +9173,7 @@ msgstr "ほかを隠す"
 msgid "Minimize"
 msgstr "しまう"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "拡大/縮小"
 
@@ -10596,10 +10596,6 @@ msgid "Shortcuts"
 msgstr "ショートカット"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ズームキー"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "キー {key}"
 
@@ -10690,6 +10686,14 @@ msgstr "このバージョン"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "今すぐ確認"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "画面サイズ"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "このモニターの対角サイズ（実寸大 100% に使用）"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14550,6 +14554,10 @@ msgid "Connect {name}"
 msgstr "{name} を接続"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "ズーム：100% はこの画面でのデザインの実寸です（調整済み）"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "ズーム：100% はこの画面でのデザインの実寸です"
 
@@ -14560,6 +14568,10 @@ msgstr "ズーム：このディスプレイはサイズを報告しないため
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "ズーム %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "画面サイズ…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

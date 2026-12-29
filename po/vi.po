@@ -5292,7 +5292,7 @@ msgstr "Độ dày chỉ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Chỉ áp dụng cho bản xem trước. Khoảng cách mũi thêu và tệp máy không thay đổi."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Đặt lại"
 
@@ -9173,7 +9173,7 @@ msgstr "Ẩn ứng dụng khác"
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Thu phóng"
 
@@ -10596,10 +10596,6 @@ msgid "Shortcuts"
 msgstr "Phím tắt"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Phím thu phóng"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Phím {key}"
 
@@ -10690,6 +10686,14 @@ msgstr "Bản này"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Kiểm tra ngay"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Kích thước màn hình"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Kích thước đường chéo của màn hình này, dùng cho Kích thước thật (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14550,6 +14554,10 @@ msgid "Connect {name}"
 msgstr "Kết nối {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Thu phóng: 100% là cỡ thật của mẫu trên màn hình này (đã hiệu chỉnh)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Thu phóng: 100% là cỡ thật của mẫu trên màn hình này"
 
@@ -14560,6 +14568,10 @@ msgstr "Thu phóng: màn hình này không báo kích thước, nên 100% chỉ 
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Thu phóng %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Kích thước màn hình…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

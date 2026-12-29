@@ -5664,7 +5664,7 @@ msgstr "Товщина нитки"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Лише для перегляду. Відстань між стібками й машинні файли не змінюються."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Скинути"
 
@@ -9810,7 +9810,7 @@ msgstr "Сховати інші"
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Масштабувати"
 
@@ -11337,10 +11337,6 @@ msgstr "Тема"
 msgid "Shortcuts"
 msgstr "Клавіатурні скорочення"
 
-#: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Клавіші масштабування"
-
 #, python-brace-format
 #: src/studio/settings.rs
 msgid "Key {key}"
@@ -11436,6 +11432,14 @@ msgstr "Поточна версія"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Перевірити зараз"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Розмір екрана"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Діагональ цього монітора, використовується для Реального розміру (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -15756,6 +15760,10 @@ msgid "Connect {name}"
 msgstr "Підключити {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані (відкалібровано)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані"
 
@@ -15766,6 +15774,10 @@ msgstr "Масштабування: фізичний розмір цього е�
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Масштаб, %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Розмір екрана…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

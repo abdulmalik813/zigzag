@@ -5363,7 +5363,7 @@ msgstr "Trådbredde"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Kun visning. Stingafstand og maskinfiler er uændrede."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Nulstil"
 
@@ -9281,7 +9281,7 @@ msgstr "Skjul andre"
 msgid "Minimize"
 msgstr "Minimer"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Zoom"
 
@@ -10726,10 +10726,6 @@ msgid "Shortcuts"
 msgstr "Genveje"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Zoomtaster"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Tasten {key}"
 
@@ -10820,6 +10816,14 @@ msgstr "Denne version"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Søg nu"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Skærmstørrelse"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Denne skærms diagonalstørrelse, brugt til Faktisk størrelse (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14700,6 +14704,10 @@ msgid "Connect {name}"
 msgstr "Forbind {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Zoom: 100% er designets virkelige størrelse på denne skærm (kalibreret)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Zoom: 100% er designets virkelige størrelse på denne skærm"
 
@@ -14710,6 +14718,10 @@ msgstr "Zoom: skærmen oplyser ikke sin størrelse, så 100% er cirka den virkel
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Zoom %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Skærmstørrelse…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

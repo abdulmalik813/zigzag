@@ -5382,7 +5382,7 @@ msgstr ""
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr ""
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr ""
 
@@ -9352,7 +9352,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr ""
 
@@ -10797,10 +10797,6 @@ msgid "Shortcuts"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr ""
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr ""
 
@@ -10890,6 +10886,14 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Check Now"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -15039,6 +15043,10 @@ msgid "Connect {name}"
 msgstr ""
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr ""
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr ""
 
@@ -15048,6 +15056,10 @@ msgstr ""
 
 #: src/studio/zoom.rs
 msgid "Zoom %"
+msgstr ""
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
 msgstr ""
 
 #: src/studio/zoom.rs

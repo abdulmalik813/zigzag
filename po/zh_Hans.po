@@ -5292,7 +5292,7 @@ msgstr "绣线粗细"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "仅用于预览。针迹间距和机器文件保持不变。"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "重置"
 
@@ -9173,7 +9173,7 @@ msgstr "隐藏其他"
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "缩放"
 
@@ -10596,10 +10596,6 @@ msgid "Shortcuts"
 msgstr "快捷键"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "缩放键"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "按键 {key}"
 
@@ -10690,6 +10686,14 @@ msgstr "此版本"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "立即检查"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "屏幕尺寸"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "此显示器的对角线尺寸，用于实际大小 (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14550,6 +14554,10 @@ msgid "Connect {name}"
 msgstr "连接 {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "缩放：100% 是设计在此屏幕上的实际大小（已校准）"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "缩放：100% 是设计在此屏幕上的实际大小"
 
@@ -14560,6 +14568,10 @@ msgstr "缩放：此显示器未报告其尺寸，因此 100% 约为实际大小
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "缩放 %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "屏幕尺寸…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"
