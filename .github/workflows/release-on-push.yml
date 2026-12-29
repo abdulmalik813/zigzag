@@ -1,0 +1,173 @@
+name: Release on push
+
+# A push to main prepares a drafted release for the version in Cargo.toml,
+# starts the Windows and web release builds for it, and publishes the release
+# only after both builds pass. Bump the version in Cargo.toml to release a
+# new version. A push with a version that is already published does nothing.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release-on-push
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "Expected version X.Y.Z in Cargo.toml, got '$version'." >&2
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare the release
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$GITHUB_SHA" != "$main_sha" ]]; then
+            echo "::notice::Commit $GITHUB_SHA is not the head of main; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null || true)
+          release_state=missing
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]]; then
+              echo "::notice::Version $VERSION is already published as $TAG. Bump the version in Cargo.toml to release a new version."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            release_state=draft
+          fi
+          if [[ -n "$tag_sha" && "$tag_sha" != "$GITHUB_SHA" ]]; then
+            if [[ "$release_state" != "draft" ]]; then
+              echo "Tag $TAG already exists at $tag_sha without a release; bump the version in Cargo.toml." >&2
+              exit 1
+            fi
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
+              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          fi
+          if [[ "$release_state" == "missing" ]]; then
+            args=(--draft --title "ZigZag $VERSION")
+            notes="packaging/releases/$VERSION.md"
+            if [[ -f "$notes" ]]; then
+              args+=(--notes-file "$notes")
+            else
+              args+=(--generate-notes)
+            fi
+            if [[ -n "$tag_sha" ]]; then
+              gh release create "$TAG" --verify-tag "${args[@]}"
+            else
+              gh release create "$TAG" --target "$GITHUB_SHA" "${args[@]}"
+            fi
+          elif [[ -z "$tag_sha" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+
+      # A release made with GITHUB_TOKEN does not start workflows that wait
+      # for release events, so the builds are started by hand. They upload
+      # their files to the draft release.
+      - name: Start the Windows and web release builds
+        id: dispatch
+        if: steps.prepare.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          gh workflow run windows-release.yml --ref main -f tag="$TAG"
+          gh workflow run web-release.yml --ref main -f tag="$TAG" -f publish=true
+
+      - name: Wait for the release builds
+        if: steps.prepare.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          STARTED: ${{ steps.dispatch.outputs.started }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 6600 ))
+          while true; do
+            complete=0
+            failed=""
+            for workflow in windows-release.yml web-release.yml; do
+              info=$(gh run list --workflow "$workflow" --event workflow_dispatch \
+                --branch main --limit 30 \
+                --json databaseId,headSha,status,conclusion,createdAt |
+                python3 -c '
+          import json, os, sys
+          runs = [r for r in json.load(sys.stdin)
+                  if r.get("headSha") == os.environ["GITHUB_SHA"]
+                  and r.get("createdAt", "") >= os.environ["STARTED"]]
+          runs.sort(key=lambda r: r.get("createdAt", ""))
+          if runs:
+              r = runs[-1]
+              print(r["databaseId"], r["status"], r["conclusion"] or "-")
+          else:
+              print("- missing -")
+          ')
+              read -r run_id status conclusion <<<"$info"
+              echo "$workflow: run=$run_id status=$status conclusion=$conclusion"
+              if [[ "$status" == "completed" ]]; then
+                complete=$((complete + 1))
+                if [[ "$conclusion" != "success" ]]; then
+                  failed="$failed $workflow($conclusion)"
+                fi
+              fi
+            done
+            if [[ -n "$failed" ]]; then
+              echo "Release build failed:$failed. The release stays a draft." >&2
+              exit 1
+            fi
+            if [[ "$complete" -eq 2 ]]; then
+              break
+            fi
+            if (( $(date +%s) > deadline )); then
+              echo "The release builds did not finish in time. The release stays a draft." >&2
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: Publish the release
+        if: steps.prepare.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: gh release edit "$TAG" --draft=false --latest
