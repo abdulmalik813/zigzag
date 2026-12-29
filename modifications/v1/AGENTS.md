@@ -207,7 +207,7 @@ easy:
   `v3.md`, for each later change.
 - Keep changed copies of files in version folders `modifications/v1/`,
   `modifications/v2/`, etc., using the same path as the repo (for example
-  `modifications/v2/src/core.rs`). New files go there too. Later versions
+  `modifications/v3/src/studio/settings.rs`). New files go there too. Later versions
   override earlier ones.
 - Do not edit upstream files directly. Apply, check or revert the overlays
   with `modifications/apply.sh` (`apply`, `status`, `revert`). Build with
