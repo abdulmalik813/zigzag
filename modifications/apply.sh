@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the version overlay folders (modifications/v1, v2, ...) into the repo,
+# Copy the modification folders (modifications/M1, M2, ...) into the repo,
 # check them, or restore the original files.
 # Run from anywhere; the repo root is found from this script's location.
 set -euo pipefail
@@ -11,9 +11,9 @@ mode="${1:-apply}"
 
 shopt -s nullglob
 
-version_dirs() {
+mod_dirs() {
   local d
-  for d in "$mods"/v*/; do
+  for d in "$mods"/M*/; do
     [ -d "$d" ] && printf '%s\n' "${d%/}"
   done | sort -V
 }
@@ -23,13 +23,13 @@ all_files() {
   while IFS= read -r d; do
     [ -n "$d" ] || continue
     find "$d" -type f | sort
-  done < <(version_dirs)
+  done < <(mod_dirs)
 }
 
 rel_path() {
   local p="$1"
   p="${p#modifications/}"
-  p="${p#v*/}"
+  p="${p#M*/}"
   printf '%s\n' "$p"
 }
 
@@ -47,7 +47,7 @@ final_file() {
     if [ -f "$d/$rel" ]; then
       last="$d/$rel"
     fi
-  done < <(version_dirs)
+  done < <(mod_dirs)
   printf '%s\n' "$last"
 }
 
@@ -79,8 +79,8 @@ is_clean() {
   return 0
 }
 
-if [ -z "$(version_dirs)" ]; then
-  echo "No version folders in $mods/" >&2
+if [ -z "$(mod_dirs)" ]; then
+  echo "No modification folders in $mods/" >&2
   exit 1
 fi
 

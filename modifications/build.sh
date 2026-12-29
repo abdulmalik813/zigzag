@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply the version overlay folders, run cargo build with the arguments given,
+# Apply the modification folders, run cargo build with the arguments given,
 # then restore the original files.
 # Example: modifications/build.sh --locked --profile trial --features gui --bin zigzag-studio
 set -euo pipefail

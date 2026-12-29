@@ -3,7 +3,7 @@ name: Web package release
 # ZigZag's machine-file engine as WebAssembly for JavaScript (wasm/),
 # built from each release's tag, tested, and attached to the release as an
 # npm tarball. Fork addition: also builds the container image from
-# modifications/v6/Dockerfile and pushes it to ghcr.io/<owner>/zigzag.
+# modifications/M4/Dockerfile and pushes it to ghcr.io/<owner>/zigzag.
 
 on:
   release:
@@ -252,7 +252,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: modifications/v6/Dockerfile
+          file: modifications/M4/Dockerfile
           push: true
           tags: ${{ steps.image.outputs.tags }}
           labels: |
