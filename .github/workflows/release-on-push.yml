@@ -78,23 +78,23 @@ jobs:
             fi
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
               -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            tag_sha="$GITHUB_SHA"
+          fi
+          # A draft release does not make the tag, and the builds check out
+          # the tag, so make it first.
+          if [[ -z "$tag_sha" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           fi
           if [[ "$release_state" == "missing" ]]; then
-            args=(--draft --title "ZigZag $VERSION")
+            args=(--verify-tag --draft --title "ZigZag $VERSION")
             notes="packaging/releases/$VERSION.md"
             if [[ -f "$notes" ]]; then
               args+=(--notes-file "$notes")
             else
               args+=(--generate-notes)
             fi
-            if [[ -n "$tag_sha" ]]; then
-              gh release create "$TAG" --verify-tag "${args[@]}"
-            else
-              gh release create "$TAG" --target "$GITHUB_SHA" "${args[@]}"
-            fi
-          elif [[ -z "$tag_sha" ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+            gh release create "$TAG" "${args[@]}"
           fi
 
       # A release made with GITHUB_TOKEN does not start workflows that wait
