@@ -216,8 +216,12 @@ easy:
   with `modifications/apply.sh` (`apply`, `status`, `revert`). Build with
   `modifications/build.sh <cargo args>`: it copies the overlay into place,
   builds, then restores the original files.
-- If an upstream update conflicts with a modification file, update that file
-  in its modification folder from the new upstream file.
+- When upstream updates files that a modification also changes, update the
+  modification copy to match those upstream patches, fixes and new code,
+  keeping the modification's own change on top. Do the same for tests and
+  translation catalogs that changed upstream. Update that modification's
+  note in `modifications/md/` as well. Never let an old modification copy
+  undo an upstream change.
 
 ## If you're an agent
 
