@@ -81,10 +81,10 @@ pub(crate) enum Then {
     ExportTheme,
     /// File › Print › Template: where the PDF goes.
     Template { tab: u32 },
-    /// Yunfu Connect: local files to upload to the printer.
-    YunfuUpload,
-    /// Yunfu Connect: where to save a file read from the printer.
-    YunfuDownload,
+    /// Top Wisdom Connect: local files to upload to the printer.
+    TopWisdomUpload,
+    /// Top Wisdom Connect: where to save a file read from the printer.
+    TopWisdomDownload,
 }
 
 /// How this system shows a panel.
@@ -293,8 +293,8 @@ impl Studio {
             Then::LessonVideo
                 | Then::ExportsFolder
                 | Then::BrowseFolder
-                | Then::YunfuUpload
-                | Then::YunfuDownload
+                | Then::TopWisdomUpload
+                | Then::TopWisdomDownload
         ) && let Some(path) = self.teach.file.take()
         {
             return self.file_taken(then, Some(path), None);
@@ -402,13 +402,13 @@ impl Studio {
             self.chooser_closed(status);
             return self.add_fonts(paths);
         }
-        if then == Then::YunfuUpload {
+        if then == Then::TopWisdomUpload {
             self.chooser_closed(status);
-            return self.yunfu_upload_files(paths);
+            return self.top_wisdom_upload_files(paths);
         }
-        if then == Then::YunfuDownload && paths.is_empty() {
+        if then == Then::TopWisdomDownload && paths.is_empty() {
             self.chooser_closed(status);
-            return self.yunfu_download_chosen(None);
+            return self.top_wisdom_download_chosen(None);
         }
         self.file_chosen(then, paths.pop(), status);
     }
@@ -431,8 +431,8 @@ impl Studio {
                     | Then::ExportLimits
                     | Then::ImportTheme
                     | Then::ExportTheme
-                    | Then::YunfuUpload
-                    | Then::YunfuDownload
+                    | Then::TopWisdomUpload
+                    | Then::TopWisdomDownload
             )
         {
             self.teach_own_design();
@@ -446,8 +446,8 @@ impl Studio {
             self.save_test_region(path);
             return;
         }
-        if then == Then::YunfuDownload {
-            self.yunfu_download_chosen(path);
+        if then == Then::TopWisdomDownload {
+            self.top_wisdom_download_chosen(path);
             return;
         }
         let Some(path) = path else {
@@ -471,16 +471,16 @@ impl Studio {
                 | Then::ExportLimits
                 | Then::ImportTheme
                 | Then::ExportTheme
-                | Then::YunfuUpload
-                | Then::YunfuDownload
+                | Then::TopWisdomUpload
+                | Then::TopWisdomDownload
         );
         match then {
             Then::ImportPattern => self.import_pattern(&path),
-            Then::YunfuUpload => {
-                self.yunfu_upload_files(vec![path]);
+            Then::TopWisdomUpload => {
+                self.top_wisdom_upload_files(vec![path]);
                 return;
             }
-            Then::YunfuDownload => unreachable!("handled above"),
+            Then::TopWisdomDownload => unreachable!("handled above"),
             Then::ImportLimits => self.import_limits(&path),
             Then::ExportLimits => self.export_limits(&path),
             Then::ImportTheme => self.import_theme(&path),
