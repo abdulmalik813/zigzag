@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.32 — 2026-12-29
+
+- **Top Wisdom Connect** now finds and connects to slow Wi-Fi printers more
+  reliably: network search waits longer and probes every address at once,
+  and the handshake retries when the printer ignores the first keep-alive
+  or drops the connection.
+- The **Top Wisdom Connect** link in Send to Machine matches the ZigZag
+  Connect link style.
+- **Google Fonts** previews load automatically while scrolling. Google
+  families download all weights and italics progressively, and the style
+  menu lists every weight the family offers. Lettering supports numeric
+  font weights.
+- **Settings › General › Screen size** (and **Screen Size…** in the zoom
+  menu) sets each monitor's diagonal size in inches for **Actual Size**.
+  Linux now reads the monitor size automatically on Wayland and X11.
+
 ## 0.1.31 — 2026-12-29
 
 - **Top Wisdom Connect** now uses the printer's real network protocol: it
