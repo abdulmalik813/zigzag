@@ -203,12 +203,11 @@ Some things have to change together:
 This fork keeps its changes in `modifications/` so upstream updates stay
 easy:
 
-- Document every change in `modifications/md/v1.md`; use `v2.md`, then
-  `v3.md`, for each later change.
-- Keep changed copies of files in version folders `modifications/v1/`,
-  `modifications/v2/`, etc., using the same path as the repo (for example
-  `modifications/v3/src/studio/settings.rs`). New files go there too. Later versions
-  override earlier ones.
+- Keep all current changed and new files in `modifications/v1/`, using the
+  same path as the repo (for example `modifications/v1/src/studio/settings.rs`).
+  Document them in `modifications/md/v1.md`. Later changes can use
+  `modifications/v2/` and `md/v2.md`, and so on; later versions override
+  earlier ones.
 - Do not edit upstream files directly. Apply, check or revert the overlays
   with `modifications/apply.sh` (`apply`, `status`, `revert`). Build with
   `modifications/build.sh <cargo args>`: it copies the overlay into place,
