@@ -24,8 +24,7 @@ touch workflow files.
    commits.
 4. It starts the **Windows release** workflow and the **Web package
    release** workflow for that tag, with `publish` on. Both upload their
-   files to the draft release. The web workflow also builds and pushes the
-   Docker image.
+   files to the draft release.
 5. It waits for both workflow runs. If both pass, it publishes the release
    as the latest release. If either fails, the release stays a draft.
 

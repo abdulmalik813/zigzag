@@ -2,7 +2,7 @@
 //! EKU survives Azure's daily certificate rotation. Never accept a subject
 //! name, a checksum alone, or the macOS unsigned-test environment variable.
 //!
-//! Fork modification M6: this fork's releases are unsigned. An unsigned
+//! Fork modification M5: this fork's releases are unsigned. An unsigned
 //! Studio is accepted only when its version and file description match
 //! Studio, and it gets its own [`UNSIGNED`] identity. An update for an
 //! unsigned Studio must also be unsigned, have matching metadata and match

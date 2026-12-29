@@ -33,7 +33,7 @@ the official cloud API (`https://api.zigzag.diy`):
   but its jobs are disabled.
 
 The web package release builds the WebAssembly engine package and uploads
-it as a release asset in this repository (no Docker image). Its npm staging
+it as a release asset in this repository. Its npm staging
 and web-app dispatch jobs only run on `simpsoka/zigzag`.
 
 The app code in `src/cloud/` and `src/studio/share.rs` is unchanged. The
