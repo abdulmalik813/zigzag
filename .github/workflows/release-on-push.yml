@@ -59,6 +59,9 @@ jobs:
             exit 0
           fi
           tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null || true)
+          if [[ ! "$tag_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            tag_sha=""
+          fi
           release_state=missing
           if gh release view "$TAG" >/dev/null 2>&1; then
             if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]]; then
