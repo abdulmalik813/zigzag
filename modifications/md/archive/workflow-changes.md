@@ -2,17 +2,15 @@
 
 ## Disabled builds
 
-macOS builds are disabled in the GitHub Actions workflows:
+Linux and macOS builds are disabled in the GitHub Actions workflows:
 
-- `.github/workflows/tests.yml` — the macOS entry is removed from the test
-  matrix. Only Linux and Windows run the tests and builds.
+- `.github/workflows/tests.yml` — the Linux and macOS entries are removed
+  from the test matrix. Only Windows runs the tests and builds.
 - `.github/workflows/mac-app-store.yml` — the `build` and `upload` jobs have
   `if: false`, so no macOS runner starts.
-
-The Linux release is disabled:
-
 - `.github/workflows/linux-release.yml` — the `build` and `publish` jobs
-  have `if: false` with the comment `Fork: Linux release is disabled.`
+  have `if: false` with the comment `Fork: Linux release is disabled.`, so
+  no Linux release build starts.
 
 Only the Windows release and the web package release stay active. The
 apply/restore modification steps in the other workflows are unchanged.
@@ -49,8 +47,8 @@ are set for this repository.
 ## Verification
 
 - `tests.yml` and `mac-app-store.yml` parse as valid YAML.
-- `tests.yml` has Linux and Windows entries only; both `mac-app-store.yml`
-  jobs have `if: false`.
+- `tests.yml` has the Windows entry only; both `mac-app-store.yml` jobs have
+  `if: false`.
 - `windows-release.yml` and `linux-release.yml` parse as valid YAML; the
   Windows `Build release binaries` step sets `ZIGZAG_OFFICIAL_BUILD: '1'`
   with the fork comment above it.
