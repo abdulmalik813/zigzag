@@ -1,0 +1,24 @@
+# Keep the build context to the files the image build needs, so changes to
+# docs or workflows do not invalidate the cached Cargo build layer.
+.git
+target
+dist
+.deps
+.apt
+.run
+.web
+.cloud-attachments
+.github
+docs
+tools
+tests
+modifications/md
+.pre-commit-config.yaml
+CONTRIBUTING.md
+README.md
+RELEASE.md
+*.log
+rustup-init.sh
+xkb-shim.c
+xkb-shim.so
+zigzag-preview.png
