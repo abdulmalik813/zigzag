@@ -18,12 +18,8 @@ permissions:
 
 jobs:
   build:
-    if: >-
-      github.repository == 'simpsoka/zigzag' &&
-      ((github.event_name == 'workflow_dispatch' && !inputs.upload) ||
-       (vars.MAC_APP_STORE_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/v') &&
-        (inputs.upload || (github.event_name == 'release' &&
-         !github.event.release.prerelease && !github.event.release.draft))))
+    # Fork: macOS builds are disabled.
+    if: false
     runs-on: macos-latest
     timeout-minutes: 100
     env:
@@ -54,6 +50,8 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Apply modifications
+        run: bash modifications/apply.sh apply
       - name: Test the desktop interface and file handling
         run: |
           cargo test --locked -p zigzag --bin zigzag-studio --no-default-features \
@@ -72,6 +70,9 @@ jobs:
           "$bin" --mcp-stdio </dev/null || agent_exit=$?
           test "$agent_exit" = 2
           productbuild --component dist/mac-app-store/ZigZag.app /Applications "$RUNNER_TEMP/preview.pkg"
+      - name: Restore original files
+        if: always()
+        run: bash modifications/apply.sh revert
       - name: Save the tested app with executable permissions
         id: archive
         run: |
@@ -86,9 +87,8 @@ jobs:
 
   upload:
     needs: build
-    if: >-
-      github.repository == 'simpsoka/zigzag' && vars.MAC_APP_STORE_ENABLED == 'true' &&
-      startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || inputs.upload)
+    # Fork: macOS builds are disabled.
+    if: false
     runs-on: macos-latest
     timeout-minutes: 60
     environment: mac-app-store

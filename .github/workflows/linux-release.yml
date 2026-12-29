@@ -24,6 +24,8 @@ concurrency:
 jobs:
   build:
     name: Build and test x86-64 Linux binaries
+    # Fork: Linux release is disabled.
+    if: false
     runs-on: ubuntu-24.04
     # Keep the glibc baseline at 2.35 without relying on an old hosted runner.
     container: ubuntu:22.04
@@ -97,16 +99,25 @@ jobs:
           key: linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
+      - name: Apply modifications
+        working-directory: source
+        run: bash modifications/apply.sh apply
+
       - name: Build release binaries
         working-directory: source
         env:
-          # ZigZag's own release talks to zigzag.diy and looks for updates;
-          # a fork's run of this workflow builds a copy that doesn't.
-          ZIGZAG_OFFICIAL_BUILD: ${{ github.repository == 'simpsoka/zigzag' && '1' || '' }}
+          # Fork: build as an official copy so the app uses the official API
+          # (zigzag.diy / api.zigzag.diy). Our changes only add features.
+          ZIGZAG_OFFICIAL_BUILD: '1'
         run: >
           cargo build --locked --release --features gui,ble,connect-direct
           --target x86_64-unknown-linux-gnu
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+
+      - name: Restore original files
+        if: always()
+        working-directory: source
+        run: bash modifications/apply.sh revert
 
       - name: Package and test the download
         env:
@@ -133,7 +144,8 @@ jobs:
   publish:
     name: Attach Linux downloads to the release
     needs: build
-    if: github.event_name == 'release' || inputs.publish
+    # Fork: Linux release is disabled.
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

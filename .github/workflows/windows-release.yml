@@ -90,19 +90,28 @@ jobs:
           python -m pip install --upgrade --quiet pillow
           python packaging/windows/make-icon.py
 
+      - name: Apply modifications
+        shell: bash
+        run: bash modifications/apply.sh apply
+
       - name: Build release binaries
         shell: pwsh
         env:
           # Static CRT: one self-contained .exe per binary, no VC++ redist needed.
           RUSTFLAGS: -C target-feature=+crt-static
-          # ZigZag's own release talks to zigzag.diy and looks for updates;
-          # a fork's run of this workflow builds a copy that doesn't.
-          ZIGZAG_OFFICIAL_BUILD: ${{ github.repository == 'simpsoka/zigzag' && '1' || '' }}
+          # Fork: build as an official copy so the app uses the official API
+          # (zigzag.diy / api.zigzag.diy). Our changes only add features.
+          ZIGZAG_OFFICIAL_BUILD: '1'
         run: >
           cargo build --locked --release
           --features gui,ble
           --target x86_64-pc-windows-msvc
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+
+      - name: Restore original files
+        if: always()
+        shell: bash
+        run: bash modifications/apply.sh revert
 
       - name: Stage release folder
         id: stage
