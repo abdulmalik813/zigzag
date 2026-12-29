@@ -12,7 +12,7 @@
 
 mod connect;
 mod queue;
-pub(crate) mod yunfu;
+pub(crate) mod top_wisdom;
 
 use crate::app::Studio;
 use crate::icons::Icon;
@@ -190,8 +190,8 @@ pub enum Page {
     /// Where macOS's Local Network switch is.
     Permission,
     Connect,
-    /// Top Wisdom Connect: files on a Yunfu / RICOMA Topwisdom printer.
-    Yunfu,
+    /// Top Wisdom Connect: files on a Top Wisdom / RICOMA printer.
+    TopWisdom,
 }
 
 impl Page {
@@ -201,7 +201,7 @@ impl Page {
             Page::Help => tr("Instructions"),
             Page::Permission => tr("Local Network Permission"),
             Page::Connect => connect::NAME,
-            Page::Yunfu => yunfu::NAME,
+            Page::TopWisdom => top_wisdom::NAME,
         }
     }
 }
@@ -284,7 +284,7 @@ pub struct WlanSend {
     pub heights: [f32; 5],
     connect: connect::Panel,
     setup: connect::Flow,
-    pub(crate) yunfu: yunfu::Panel,
+    pub(crate) top_wisdom: top_wisdom::Panel,
     /// The address field.
     pub address: String,
     /// The machines connected to before, kept between runs: listed
@@ -332,7 +332,7 @@ impl Default for WlanSend {
             heights: [0.0; 5],
             connect: Default::default(),
             setup: Default::default(),
-            yunfu: Default::default(),
+            top_wisdom: Default::default(),
             address: String::new(),
             thumb: Default::default(),
             thumb_drawing: Default::default(),
@@ -1338,7 +1338,7 @@ impl Studio {
         if !self.wlan.open
             || !(self.sends_by_window()
                 || self.offers_connect()
-                || self.wlan.page == Page::Yunfu)
+                || self.wlan.page == Page::TopWisdom)
         {
             self.wlan.page = Page::Main;
             self.close_file_send();
@@ -1614,7 +1614,7 @@ impl Studio {
                 match page {
                     Page::Permission => permission_mock(ui),
                     Page::Connect => {},
-                    Page::Yunfu => self.yunfu_panel(ui),
+                    Page::TopWisdom => self.top_wisdom_panel(ui),
                     _ => self.wlan_help(ui),
                 }
             });
@@ -1719,10 +1719,10 @@ impl Studio {
                 }
                 if ui
                     .link(tr("Top Wisdom Connect"))
-                    .on_hover_text(tr("Find a Yunfu / RICOMA Topwisdom printer and manage the files on it"))
+                    .on_hover_text(tr("Find a Top Wisdom / RICOMA printer and manage the files on it"))
                     .clicked()
                 {
-                    self.open_yunfu_connect(ui.ctx());
+                    self.open_top_wisdom_connect(ui.ctx());
                 }
                 if self.sends_by_window() {
                     self.wlan_notes(ui, s);

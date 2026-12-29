@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.30 — 2026-12-29
+
+- The printer feature uses the **Top Wisdom** name everywhere: the window,
+  descriptions, link, code names and files. The old printer name is gone.
+
 ## 0.1.29 — 2026-12-29
 
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so

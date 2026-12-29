@@ -1,4 +1,4 @@
-//! Yunfu Connect: find a Yunfu / RICOMA Topwisdom printer (EMB Link
+//! Top Wisdom Connect: find a Top Wisdom / RICOMA printer (EMB Link
 //! protocol) on port 222, list its files, download them, and upload files
 //! from this computer. Conflicts are never overwritten: the upload waits
 //! for a new name from a warning dialog.
@@ -16,7 +16,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-pub(crate) const NAME: &str = "Yunfu Connect";
+pub(crate) const NAME: &str = "Top Wisdom Connect";
 const PORT: u16 = protocol::PORT;
 
 #[derive(Clone)]
@@ -118,7 +118,7 @@ impl Reporter {
     }
 }
 
-/// Everything Yunfu Connect remembers while ZigZag is open: the last
+/// Everything Top Wisdom Connect remembers while ZigZag is open: the last
 /// printer found or typed, its files, and any transfer under way.
 pub(crate) struct Panel {
     /// Port for printer connections; 222 in normal use (tests point it at a
@@ -209,7 +209,7 @@ impl Panel {
             || self.downloading.is_some()
     }
 
-    /// Called when the Yunfu Connect page opens: start looking for a
+    /// Called when the Top Wisdom Connect page opens: start looking for a
     /// printer unless one is already selected.
     pub(in crate::wlan) fn on_open(&mut self, ctx: &egui::Context) {
         self.ctx = Some(ctx.clone());
@@ -272,7 +272,7 @@ impl Panel {
         let reporter = self.reporter();
         let port = self.port;
         let spawned = std::thread::Builder::new()
-            .name("yunfu-search".into())
+            .name("top-wisdom-search".into())
             .spawn(move || {
                 let found = protocol::scan_hosts(&hosts, port, &done, &cancel);
                 reporter.send(Event::ScanDone { id, found });
@@ -302,7 +302,7 @@ impl Panel {
         let asked = host.clone();
         let port = self.port;
         let spawned = std::thread::Builder::new()
-            .name("yunfu-connect".into())
+            .name("top-wisdom-connect".into())
             .spawn(move || match protocol::fetch_files(&asked, port) {
                 Ok((status, files)) => reporter.send(Event::Connected {
                     host: asked,
@@ -330,7 +330,7 @@ impl Panel {
         let asked = host.clone();
         let port = self.port;
         let spawned = std::thread::Builder::new()
-            .name("yunfu-files".into())
+            .name("top-wisdom-files".into())
             .spawn(move || match protocol::fetch_files(&asked, port) {
                 Ok((status, files)) => reporter.send(Event::FilesListed {
                     host: asked,
@@ -363,7 +363,7 @@ impl Panel {
         let progress_reporter = reporter.clone();
         let mut last_report = 0u64;
         let spawned = std::thread::Builder::new()
-            .name("yunfu-download".into())
+            .name("top-wisdom-download".into())
             .spawn(move || {
                 let result = protocol::download_file(&host, port, id, &dest, |bytes, total| {
                     if last_report == 0
@@ -462,7 +462,7 @@ impl Panel {
         let port = self.port;
         let mut last_report = 0u64;
         let spawned = std::thread::Builder::new()
-            .name("yunfu-upload".into())
+            .name("top-wisdom-upload".into())
             .spawn(move || {
                 let result = protocol::upload_file(&host, port, &path, &name, |sent, total| {
                     if sent == total
@@ -677,7 +677,7 @@ impl Panel {
         ui.set_width(ui.available_width());
         ui.label(
             RichText::new(tr(
-                "Find a Yunfu / RICOMA Topwisdom printer on port 222, download files from it, or upload files to it.",
+                "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it.",
             ))
             .size(12.5)
             .color(p.secondary),
@@ -769,7 +769,7 @@ impl Panel {
         if !self.found.is_empty() {
             ui.add_space(space::XS);
             egui::ScrollArea::vertical()
-                .id_salt("yunfu-found-printers")
+                .id_salt("top-wisdom-found-printers")
                 .max_height(118.0)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
@@ -863,7 +863,7 @@ impl Panel {
             } else {
                 ui.add_space(space::XS);
                 egui::ScrollArea::vertical()
-                    .id_salt("yunfu-remote-files")
+                    .id_salt("top-wisdom-remote-files")
                     .max_height(172.0)
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
@@ -948,7 +948,7 @@ impl Panel {
         });
         caption(
             ui,
-            tr("Conflicts are never overwritten: if a name is already on the printer, Yunfu Connect shows a warning and asks you to rename the file."),
+            tr("Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file."),
         );
 
         if let Some(upload) = &self.upload {
@@ -1009,7 +1009,7 @@ impl Panel {
             };
             dialog::show(
                 ctx,
-                egui::Id::unique("yunfu-rename"),
+                egui::Id::unique("top-wisdom-rename"),
                 dialog::Place::Center,
                 |ui| {
                     let palette = pal_ui(ui);
@@ -1107,21 +1107,21 @@ impl Panel {
 
 impl Studio {
     /// Send window and Settings both come here.
-    pub(crate) fn open_yunfu_connect(&mut self, ctx: &egui::Context) {
+    pub(crate) fn open_top_wisdom_connect(&mut self, ctx: &egui::Context) {
         if self.settings_ui.open {
             self.settings_ui.open = false;
         }
         self.wlan.open = true;
-        self.wlan.page = crate::wlan::Page::Yunfu;
-        self.wlan.shown_page = crate::wlan::Page::Yunfu;
+        self.wlan.page = crate::wlan::Page::TopWisdom;
+        self.wlan.shown_page = crate::wlan::Page::TopWisdom;
         self.wlan.slide = None;
-        self.wlan.yunfu.on_open(ctx);
+        self.wlan.top_wisdom.on_open(ctx);
     }
 
-    pub(crate) fn yunfu_panel(&mut self, ui: &mut egui::Ui) {
+    pub(crate) fn top_wisdom_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        self.wlan.yunfu.poll(&ctx);
-        let action = self.wlan.yunfu.ui(ui);
+        self.wlan.top_wisdom.poll(&ctx);
+        let action = self.wlan.top_wisdom.ui(ui);
         match action {
             Some(Action::Download(file)) => {
                 let safe = file.name.replace(['/', '\\'], "_");
@@ -1130,76 +1130,76 @@ impl Studio {
                 } else {
                     safe
                 };
-                self.wlan.yunfu.set_download_target(file);
+                self.wlan.top_wisdom.set_download_target(file);
                 let mut request = crate::file_dialog::Request::save().file_name(safe);
-                if let Some(dir) = self.wlan.yunfu.last_dir() {
+                if let Some(dir) = self.wlan.top_wisdom.last_dir() {
                     request = request.directory(Some(dir));
                 }
-                self.file_dialog(request, crate::file_dialog::Then::YunfuDownload);
+                self.file_dialog(request, crate::file_dialog::Then::TopWisdomDownload);
             }
             Some(Action::Upload) => {
                 self.file_dialog(
                     crate::file_dialog::Request::open().several(),
-                    crate::file_dialog::Then::YunfuUpload,
+                    crate::file_dialog::Then::TopWisdomUpload,
                 );
             }
             None => {}
         }
-        self.wlan.yunfu.conflict_dialog(&ctx);
+        self.wlan.top_wisdom.conflict_dialog(&ctx);
     }
 
-    /// Settings › Yunfu Connect: a summary and the way into the window.
-    pub(crate) fn settings_yunfu(&mut self, ui: &mut egui::Ui) {
+    /// Settings › Top Wisdom Connect: a summary and the way into the window.
+    pub(crate) fn settings_top_wisdom(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         crate::settings::group(ui, NAME, true);
         ui.label(
             RichText::new(tr(
-                "Manage the files on a Yunfu / RICOMA Topwisdom embroidery printer over the network on port 222.",
+                "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222.",
             ))
             .size(12.5)
             .color(p.secondary),
         );
         ui.add_space(space::S);
-        if let Some((host, status, _)) = self.wlan.yunfu.summary() {
+        if let Some((host, status, _)) = self.wlan.top_wisdom.summary() {
             ui.label(RichText::new(host).size(13.0).color(p.text));
             caption(ui, status);
-        } else if self.wlan.yunfu.selected_host().is_some() {
+        } else if self.wlan.top_wisdom.selected_host().is_some() {
             caption(ui, tr("Checking the printer…"));
         } else {
             caption(ui, tr("Not connected. Search the network or enter the printer's IP address."));
         }
         ui.add_space(space::M);
-        if ui.button(tr("Open Yunfu Connect…")).clicked() {
+        if ui.button(tr("Open Top Wisdom Connect…")).clicked() {
             let ctx = ui.ctx().clone();
-            self.open_yunfu_connect(&ctx);
+            self.open_top_wisdom_connect(&ctx);
         }
         ui.add_space(space::S);
         caption(
             ui,
-            tr("Yunfu Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."),
+            tr("Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."),
         );
     }
 
     /// The file picker answered with one or more local files to upload.
-    pub(crate) fn yunfu_upload_files(&mut self, paths: Vec<PathBuf>) {
-        self.wlan.yunfu.upload_files(paths);
+    pub(crate) fn top_wisdom_upload_files(&mut self, paths: Vec<PathBuf>) {
+        self.wlan.top_wisdom.upload_files(paths);
     }
 
     /// The save dialog answered for a remote file (`None`: cancelled).
-    pub(crate) fn yunfu_download_chosen(&mut self, path: Option<PathBuf>) {
-        let Some(file) = self.wlan.yunfu.take_download_target() else {
+    pub(crate) fn top_wisdom_download_chosen(&mut self, path: Option<PathBuf>) {
+        let Some(file) = self.wlan.top_wisdom.take_download_target() else {
             return;
         };
         let Some(path) = path else {
             return;
         };
-        let Some(host) = self.wlan.yunfu.selected_host().map(str::to_owned) else {
-            self.wlan.yunfu.notice = Some(Notice::error(tr(
+        let Some(host) = self.wlan.top_wisdom.selected_host().map(str::to_owned) else {
+            self.wlan.top_wisdom.notice = Some(Notice::error(tr(
                 "Choose a printer before downloading a file.",
             )));
             return;
         };
-        self.wlan.yunfu.start_download(host, file, path);
+        self.wlan.top_wisdom.start_download(host, file, path);
     }
 }
 
@@ -1215,7 +1215,7 @@ mod tests {
     }
 
     fn temp_file(tag: &str, name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("yunfu-ui-{}-{tag}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("top-wisdom-ui-{}-{tag}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(name);
         std::fs::write(&path, b"design").unwrap();
@@ -1467,14 +1467,14 @@ mod tests {
     }
 
     #[test]
-    fn settings_opens_the_yunfu_window() {
+    fn settings_opens_the_top_wisdom_window() {
         use egui_kittest::kittest::Queryable;
         let mut studio = crate::app::Studio::with_file(None, None);
-        studio.open_settings(crate::settings::Section::Yunfu);
+        studio.open_settings(crate::settings::Section::TopWisdom);
         // A selected printer means the window refreshes instead of scanning;
         // port 1 refuses at once, so no network is touched.
-        studio.wlan.yunfu.selected = Some("127.0.0.1".to_string());
-        studio.wlan.yunfu.port = 1;
+        studio.wlan.top_wisdom.selected = Some("127.0.0.1".to_string());
+        studio.wlan.top_wisdom.port = 1;
         let mut h = egui_kittest::Harness::builder()
             .with_size(egui::Vec2::new(1000.0, 720.0))
             .build_ui_state(
@@ -1484,14 +1484,14 @@ mod tests {
         h.run_steps(3);
         assert_eq!(
             h.state().settings_ui.section,
-            crate::settings::Section::Yunfu
+            crate::settings::Section::TopWisdom
         );
-        assert!(h.query_by_label("Open Yunfu Connect…").is_some());
-        h.get_by_label("Open Yunfu Connect…").click();
+        assert!(h.query_by_label("Open Top Wisdom Connect…").is_some());
+        h.get_by_label("Open Top Wisdom Connect…").click();
         h.run_steps(3);
         assert!(h.state().wlan.open);
         assert!(!h.state().settings_ui.open);
-        assert_eq!(h.state().wlan.page, crate::wlan::Page::Yunfu);
-        assert_eq!(h.state().wlan.shown_page, crate::wlan::Page::Yunfu);
+        assert_eq!(h.state().wlan.page, crate::wlan::Page::TopWisdom);
+        assert_eq!(h.state().wlan.shown_page, crate::wlan::Page::TopWisdom);
     }
 }

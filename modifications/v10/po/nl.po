@@ -983,7 +983,7 @@ msgstr "Controleer de lampjes en de foutcode van de machine."
 msgid "Turn the machine off and on again if it won't clear."
 msgstr "Zet de machine uit en weer aan als de fout niet verdwijnt."
 
-#: src/machine/protocol.rs src/studio/wlan/yunfu.rs
+#: src/machine/protocol.rs src/studio/wlan/top_wisdom.rs
 msgid "Ready"
 msgstr "Gereed"
 
@@ -3976,7 +3976,7 @@ msgstr "Account"
 msgid "Screen name"
 msgstr "Schermnaam"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs src/studio/wlan/yunfu.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs src/studio/wlan/top_wisdom.rs
 msgid "Cancel"
 msgstr "Annuleer"
 
@@ -5099,7 +5099,7 @@ msgstr "kon niet worden gelezen"
 msgid "Too big to be a machine file."
 msgstr "Te groot voor een machinebestand."
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/rehearse/live.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/list.rs src/studio/wlan/connect/setup.rs src/studio/wlan/yunfu.rs
+#: src/studio/browse.rs src/studio/library.rs src/studio/rehearse/live.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/list.rs src/studio/wlan/connect/setup.rs src/studio/wlan/top_wisdom.rs
 msgid "Refresh"
 msgstr "Vernieuw"
 
@@ -8048,7 +8048,7 @@ msgstr "Geen overeenkomende lettertypen"
 msgid "Download · {details}"
 msgstr "Download · {details}"
 
-#: src/studio/font_explorer.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan/yunfu.rs
+#: src/studio/font_explorer.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan/top_wisdom.rs
 msgid "Download"
 msgstr "Download"
 
@@ -8216,7 +8216,7 @@ msgstr "Verbreden"
 msgid "Remove"
 msgstr "Verwijder"
 
-#: src/studio/issue_spot.rs src/studio/mcp_chip.rs src/studio/rehearse/live.rs src/studio/sew.rs src/studio/simplify.rs src/studio/wlan.rs src/studio/wlan/yunfu.rs
+#: src/studio/issue_spot.rs src/studio/mcp_chip.rs src/studio/rehearse/live.rs src/studio/sew.rs src/studio/simplify.rs src/studio/wlan.rs src/studio/wlan/top_wisdom.rs
 msgid "Connect"
 msgstr "Verbind"
 
@@ -9243,7 +9243,7 @@ msgstr "Draait niet"
 msgid "Running"
 msgstr "Draait"
 
-#: src/studio/mcp_chip.rs src/studio/rehearse.rs src/studio/rehearse/live.rs src/studio/sew.rs src/studio/wlan.rs src/studio/wlan/yunfu.rs
+#: src/studio/mcp_chip.rs src/studio/rehearse.rs src/studio/rehearse/live.rs src/studio/sew.rs src/studio/wlan.rs src/studio/wlan/top_wisdom.rs
 msgid "Connected"
 msgstr "Verbonden"
 
@@ -14479,223 +14479,223 @@ msgstr "Alleen bereikbaar op dit netwerk"
 msgid "Not found"
 msgstr "Niet gevonden"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Printer status {code}"
 msgstr "Printer status {code}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "{n} files"
 msgstr "{n} files"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Enter a file name."
 msgstr "Enter a file name."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Use only printable ASCII letters, numbers, and punctuation other than / and \\; do not start or end with a space."
 msgstr "Use only printable ASCII letters, numbers, and punctuation other than / and \\; do not start or end with a space."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "The printer takes up to 8 characters before a 3-letter extension, or up to 14 characters with no extension."
 msgstr "The printer takes up to 8 characters before a 3-letter extension, or up to 14 characters with no extension."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't start the search: {error}"
 msgstr "Couldn't start the search: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Enter the printer's IP address."
 msgstr "Enter the printer's IP address."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't start the connection: {error}"
 msgstr "Couldn't start the connection: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't start the refresh: {error}"
 msgstr "Couldn't start the refresh: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't start the download: {error}"
 msgstr "Couldn't start the download: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Connect to a printer before uploading files."
 msgstr "Connect to a printer before uploading files."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't read the name of {path}"
 msgstr "Couldn't read the name of {path}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't start the upload: {error}"
 msgstr "Couldn't start the upload: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't connect to {host}: {error}"
 msgstr "Couldn't connect to {host}: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't read the printer's files: {error}"
 msgstr "Couldn't read the printer's files: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Saved {name} to {path}"
 msgstr "Saved {name} to {path}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't save {name}: {error}"
 msgstr "Couldn't save {name}: {error}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Uploaded {name} to the printer"
 msgstr "Uploaded {name} to the printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't upload {name}: {error}"
 msgstr "Couldn't upload {name}: {error}"
 
-#: src/studio/wlan/yunfu.rs
-msgid "Find a Yunfu / RICOMA Topwisdom printer on port 222, download files from it, or upload files to it."
-msgstr "Find a Yunfu / RICOMA Topwisdom printer on port 222, download files from it, or upload files to it."
+#: src/studio/wlan/top_wisdom.rs
+msgid "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it."
+msgstr "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Printer"
 msgstr "Printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Search Network"
 msgstr "Search Network"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Look for a printer on this network and on 192.168.2.x"
 msgstr "Look for a printer on this network and on 192.168.2.x"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Printer IP, e.g. 192.168.2.50"
 msgstr "Printer IP, e.g. 192.168.2.50"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Looking for printers on port 222… {done}/{total}"
 msgstr "Looking for printers on port 222… {done}/{total}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Connecting to {host}…"
 msgstr "Connecting to {host}…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Reading the printer's files…"
 msgstr "Reading the printer's files…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Connect to this printer"
 msgstr "Connect to this printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "No printers found on port 222. Check that the printer is on and on this network, or enter its IP address above."
 msgstr "No printers found on port 222. Check that the printer is on and on this network, or enter its IP address above."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Files on Printer"
 msgstr "Files on Printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Read the printer's file list again"
 msgstr "Read the printer's file list again"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Connected to {host} · {status}"
 msgstr "Connected to {host} · {status}"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "No files on the printer."
 msgstr "No files on the printer."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Save a copy of this file on this computer"
 msgstr "Save a copy of this file on this computer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Connect to a printer to see its files."
 msgstr "Connect to a printer to see its files."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Saving “{name}”…"
 msgstr "Saving “{name}”…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload to Printer"
 msgstr "Upload to Printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload Files…"
 msgstr "Upload Files…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file."
 msgstr "Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Uploading “{name}”…"
 msgstr "Uploading “{name}”…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "{n} more files waiting"
 msgstr "{n} more files waiting"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "File Already on Printer"
 msgstr "File Already on Printer"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "“{name}” is already on the printer. Choose a different name to upload it. Existing files are never overwritten."
 msgstr "“{name}” is already on the printer. Choose a different name to upload it. Existing files are never overwritten."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Rename File"
 msgstr "Rename File"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "New name"
 msgstr "New name"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Up to 8 characters before a 3-letter extension, or up to 14 characters with no extension."
 msgstr "Up to 8 characters before a 3-letter extension, or up to 14 characters with no extension."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload"
 msgstr "Upload"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "That name is already on the printer. Choose another."
 msgstr "That name is already on the printer. Choose another."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload cancelled."
 msgstr "Upload cancelled."
 
-#: src/studio/wlan/yunfu.rs
-msgid "Manage the files on a Yunfu / RICOMA Topwisdom embroidery printer over the network on port 222."
-msgstr "Manage the files on a Yunfu / RICOMA Topwisdom embroidery printer over the network on port 222."
+#: src/studio/wlan/top_wisdom.rs
+msgid "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222."
+msgstr "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Checking the printer…"
 msgstr "Checking the printer…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Not connected. Search the network or enter the printer's IP address."
 msgstr "Not connected. Search the network or enter the printer's IP address."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Open Top Wisdom Connect…"
 msgstr "Open Top Wisdom Connect…"
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."
 msgstr "Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."
 
-#: src/studio/wlan/yunfu.rs
+#: src/studio/wlan/top_wisdom.rs
 msgid "Choose a printer before downloading a file."
 msgstr "Choose a printer before downloading a file."
 
@@ -14796,8 +14796,8 @@ msgid "Top Wisdom Connect"
 msgstr "Top Wisdom Connect"
 
 #: src/studio/wlan.rs
-msgid "Find a Yunfu / RICOMA Topwisdom printer and manage the files on it"
-msgstr "Find a Yunfu / RICOMA Topwisdom printer and manage the files on it"
+msgid "Find a Top Wisdom / RICOMA printer and manage the files on it"
+msgstr "Find a Top Wisdom / RICOMA printer and manage the files on it"
 
 #: src/studio/wlan.rs
 msgid "Is it on, and on this network or plugged in by USB?"

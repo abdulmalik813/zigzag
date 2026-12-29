@@ -1,4 +1,4 @@
-//! The wire protocol of Yunfu / RICOMA Topwisdom printers, as used by
+//! The wire protocol of Top Wisdom / RICOMA printers, as used by
 //! EMB Link: raw TCP on port 222, with a 50-byte big-endian header and
 //! at most 1024 bytes of payload after it.
 //!
@@ -45,8 +45,8 @@ pub(crate) const HEADER_LEN: usize = 50;
 const MAX_FRAME_PAYLOAD: usize = 64 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const IO_TIMEOUT: Duration = Duration::from_secs(10);
-const SCAN_CONNECT: Duration = Duration::from_millis(250);
-const SCAN_READ: Duration = Duration::from_millis(1000);
+const SCAN_CONNECT: Duration = Duration::from_millis(1000);
+const SCAN_READ: Duration = Duration::from_millis(3000);
 /// EMB Link sleeps between upload chunks so the printer can keep up.
 #[cfg(not(test))]
 const UPLOAD_PACE: Duration = Duration::from_millis(10);
@@ -359,6 +359,19 @@ struct Client {
     initialized: bool,
 }
 
+/// Read frames until the printer's status (command 3) arrives. The
+/// printer can send other frames first, so both the search probe and a
+/// normal handshake skip them the same way.
+fn read_status_frame(stream: &mut TcpStream, attempts: usize) -> io::Result<Option<Frame>> {
+    for _ in 0..attempts {
+        let frame = Frame::read_from(stream)?;
+        if frame.opcode == 3 {
+            return Ok(Some(frame));
+        }
+    }
+    Ok(None)
+}
+
 impl Client {
     fn connect(host: &str, port: u16) -> Result<Self, String> {
         let addresses = resolve(host, port)?;
@@ -390,14 +403,12 @@ impl Client {
     }
 
     fn handshake(&mut self) -> Result<PrinterStatus, String> {
-        for _ in 0..8 {
-            let frame = Frame::read_from(&mut self.stream)
-                .map_err(|e| format!("no answer to the handshake: {}", comm_error(e)))?;
-            if frame.opcode == 3 {
-                return Ok(PrinterStatus::from_frame(&frame));
-            }
+        let frame = read_status_frame(&mut self.stream, 8)
+            .map_err(|e| format!("no answer to the handshake: {}", comm_error(e)))?;
+        match frame {
+            Some(frame) => Ok(PrinterStatus::from_frame(&frame)),
+            None => Err("the printer did not send its status after connecting".to_string()),
         }
-        Err("the printer did not send its status after connecting".to_string())
     }
 
     fn send_frame(&mut self, frame: Vec<u8>) -> Result<(), String> {
@@ -614,7 +625,7 @@ fn part_path(destination: &Path) -> PathBuf {
         .file_name()
         .map(|n| n.to_os_string())
         .unwrap_or_else(|| "download".into());
-    name.push(".yunfu-part");
+    name.push(".top-wisdom-part");
     destination.with_file_name(name)
 }
 
@@ -623,7 +634,7 @@ fn old_path(destination: &Path) -> PathBuf {
         .file_name()
         .map(|n| n.to_os_string())
         .unwrap_or_else(|| "download".into());
-    name.push(".yunfu-old");
+    name.push(".top-wisdom-old");
     destination.with_file_name(name)
 }
 
@@ -760,8 +771,8 @@ fn probe_host(ip: Ipv4Addr, port: u16) -> Option<PrinterStatus> {
     let _ = stream.set_nodelay(true);
     let _ = stream.set_read_timeout(Some(SCAN_READ));
     let _ = stream.set_write_timeout(Some(SCAN_READ));
-    let frame = Frame::read_from(&mut stream).ok()?;
-    (frame.opcode == 3).then(|| PrinterStatus::from_frame(&frame))
+    let frame = read_status_frame(&mut stream, 8).ok()??;
+    Some(PrinterStatus::from_frame(&frame))
 }
 
 /// Try every address at once, stopping early if `cancel` is raised.
@@ -1021,7 +1032,7 @@ mod tests {
             write_all(&mut stream, &listing_frame(&refreshed, 2));
             assert_eq!(read_client_frame(&mut stream).opcode, 5);
         });
-        let dir = std::env::temp_dir().join(format!("yunfu-upload-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("top-wisdom-upload-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let local = dir.join("NEW.DST");
         fs::write(&local, &content).unwrap();
@@ -1055,7 +1066,7 @@ mod tests {
                 .unwrap();
             assert!(Frame::read_from(&mut stream).is_err());
         });
-        let dir = std::env::temp_dir().join(format!("yunfu-conflict-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("top-wisdom-conflict-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let local = dir.join("new.dst");
         fs::write(&local, b"hello").unwrap();
@@ -1100,7 +1111,7 @@ mod tests {
                 &data_frame(2, true, 1500, "DESIGN.DST", &content[1024..]),
             );
         });
-        let dir = std::env::temp_dir().join(format!("yunfu-download-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("top-wisdom-download-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let destination = dir.join("DESIGN.DST");
         let mut progress = Vec::new();
@@ -1132,7 +1143,7 @@ mod tests {
                 &data_frame(1, true, 1500, "DESIGN.DST", &[7u8; 500]),
             );
         });
-        let dir = std::env::temp_dir().join(format!("yunfu-replace-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("top-wisdom-replace-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let destination = dir.join("DESIGN.DST");
         fs::write(&destination, b"old copy").unwrap();
@@ -1194,6 +1205,21 @@ mod tests {
         );
         assert!(found.is_empty());
         assert!(started.elapsed() < Duration::from_secs(4));
+    }
+
+    #[test]
+    fn search_skips_frames_before_the_status_answer() {
+        let (port, server) = spawn(move |mut stream| {
+            write_all(&mut stream, &command_frame(2, 0, 1, 0));
+            write_all(&mut stream, &status_frame(1, 5, 0, 0));
+        });
+        let done = AtomicUsize::new(0);
+        let cancel = AtomicBool::new(false);
+        let found = scan_hosts(&[Ipv4Addr::LOCALHOST], port, &done, &cancel);
+        server.join().unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].status.file_count, 5);
+        assert_eq!(done.load(Ordering::Relaxed), 1);
     }
 
     #[test]

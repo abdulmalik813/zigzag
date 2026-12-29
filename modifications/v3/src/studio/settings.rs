@@ -810,7 +810,7 @@ pub enum Section {
     #[default]
     Machines,
     Connect,
-    Yunfu,
+    TopWisdom,
     General,
     Appearance,
     Checks,
@@ -822,7 +822,7 @@ impl Section {
     pub(crate) const ALL: [Section; 8] = [
         Section::Machines,
         Section::Connect,
-        Section::Yunfu,
+        Section::TopWisdom,
         Section::General,
         Section::Appearance,
         Section::Checks,
@@ -844,7 +844,7 @@ impl Section {
         match self {
             Section::Machines => tr("Machines"),
             Section::Connect => "ZigZag Connect",
-            Section::Yunfu => crate::wlan::yunfu::NAME,
+            Section::TopWisdom => crate::wlan::top_wisdom::NAME,
             Section::General => tr("General"),
             Section::Appearance => tr("Appearance"),
             Section::Checks => tr("Checks"),
@@ -1658,7 +1658,7 @@ impl Studio {
                                     match self.settings_ui.section {
                                         Section::Machines => self.settings_machines(ui),
                                         Section::Connect => self.settings_connect(ui),
-                                        Section::Yunfu => self.settings_yunfu(ui),
+                                        Section::TopWisdom => self.settings_top_wisdom(ui),
                                         Section::General => self.settings_general(ui),
                                         Section::Appearance => self.settings_appearance(ui),
                                         Section::Checks => self.settings_checks(ui),
