@@ -54,6 +54,9 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Apply modifications
+        if: hashFiles('modifications/apply.sh') != ''
+        run: bash modifications/apply.sh apply
       - name: Test the desktop interface and file handling
         run: |
           cargo test --locked -p zigzag --bin zigzag-studio --no-default-features \
@@ -72,6 +75,9 @@ jobs:
           "$bin" --mcp-stdio </dev/null || agent_exit=$?
           test "$agent_exit" = 2
           productbuild --component dist/mac-app-store/ZigZag.app /Applications "$RUNNER_TEMP/preview.pkg"
+      - name: Restore original files
+        if: always() && hashFiles('modifications/apply.sh') != ''
+        run: bash modifications/apply.sh revert
       - name: Save the tested app with executable permissions
         id: archive
         run: |

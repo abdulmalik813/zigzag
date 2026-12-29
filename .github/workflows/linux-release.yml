@@ -97,6 +97,11 @@ jobs:
           key: linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
+      - name: Apply modifications
+        if: hashFiles('source/modifications/apply.sh') != ''
+        working-directory: source
+        run: bash modifications/apply.sh apply
+
       - name: Build release binaries
         working-directory: source
         env:
@@ -107,6 +112,11 @@ jobs:
           cargo build --locked --release --features gui,ble,connect-direct
           --target x86_64-unknown-linux-gnu
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+
+      - name: Restore original files
+        if: always() && hashFiles('source/modifications/apply.sh') != ''
+        working-directory: source
+        run: bash modifications/apply.sh revert
 
       - name: Package and test the download
         env:
