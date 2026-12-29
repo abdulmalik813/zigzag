@@ -81,8 +81,11 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
+          # Keep the release build cache between runs. The action normalizes
+          # the package version, so a version bump still hits it.
           key: windows-x86_64-msvc
           cache-on-failure: true
+          cache-workspace-crates: true
 
       - name: Regenerate AppIcon.ico
         shell: pwsh

@@ -1,9 +1,10 @@
 name: Release on push
 
 # A push to main prepares a drafted release for the version in Cargo.toml,
-# starts the Windows and web release builds for it, and publishes the release
-# only after both builds pass. Bump the version in Cargo.toml to release a
-# new version. A push with a version that is already published does nothing.
+# starts the Windows release build for it, and publishes the release after
+# that build passes. The Tests workflow runs at the same time and does not
+# block the release. Bump the version in Cargo.toml to release a new version.
+# A push with a version that is already published does nothing.
 
 on:
   push:
@@ -98,9 +99,10 @@ jobs:
           fi
 
       # A release made with GITHUB_TOKEN does not start workflows that wait
-      # for release events, so the builds are started by hand. They upload
-      # their files to the draft release.
-      - name: Start the Windows and web release builds
+      # for release events, so the Windows build is started by hand. It
+      # uploads its files to the draft release. Tests run in parallel from
+      # the push and do not block the release.
+      - name: Start the Windows release build
         id: dispatch
         if: steps.prepare.outputs.skip != 'true'
         env:
@@ -112,9 +114,8 @@ jobs:
           set -euo pipefail
           echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           gh workflow run windows-release.yml --ref main -f tag="$TAG"
-          gh workflow run web-release.yml --ref main -f tag="$TAG" -f publish=true
 
-      - name: Wait for the release builds
+      - name: Wait for the release build
         if: steps.prepare.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -127,7 +128,7 @@ jobs:
           while true; do
             complete=0
             failed=""
-            for workflow in windows-release.yml web-release.yml; do
+            for workflow in windows-release.yml; do
               info=$(gh run list --workflow "$workflow" --event workflow_dispatch \
                 --branch main --limit 30 \
                 --json databaseId,headSha,status,conclusion,createdAt |
@@ -156,11 +157,11 @@ jobs:
               echo "Release build failed:$failed. The release stays a draft." >&2
               exit 1
             fi
-            if [[ "$complete" -eq 2 ]]; then
+            if [[ "$complete" -eq 1 ]]; then
               break
             fi
             if (( $(date +%s) > deadline )); then
-              echo "The release builds did not finish in time. The release stays a draft." >&2
+              echo "The release build did not finish in time. The release stays a draft." >&2
               exit 1
             fi
             sleep 30

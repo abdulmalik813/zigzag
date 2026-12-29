@@ -22,11 +22,12 @@ touch workflow files.
    the pushed commit. It uses `packaging/releases/<version>.md` for the
    notes when that file exists; otherwise GitHub writes them from the
    commits.
-4. It starts the **Windows release** workflow and the **Web package
-   release** workflow for that tag, with `publish` on. Both upload their
-   files to the draft release.
-5. It waits for both workflow runs. If both pass, it publishes the release
-   as the latest release. If either fails, the release stays a draft.
+4. It starts the **Windows release** workflow for that tag. The Windows
+   build uploads its files to the draft release. The **Tests** workflow
+   runs at the same time from the push; it does not block the release.
+5. It waits for the Windows build only. If it passes, it publishes the
+   release as the latest release. If it fails, the release stays a draft.
+   The web package release workflow is not started.
 
 A version that failed is not published. A later push with the same version
 moves the tag to the new commit (only while the release is still a draft)
@@ -46,3 +47,5 @@ Manual runs and runs from a published release still work as before.
 
 - `release-on-push.yml` is valid YAML. Its shell blocks pass `bash -n`.
 - The workflow was not run on GitHub as part of this change.
+- Its dispatch starts `windows-release.yml` only, and Tests runs in parallel
+  without being a dependency.

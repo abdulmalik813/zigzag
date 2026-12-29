@@ -47,7 +47,10 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
+          # Keep dependency and workspace artifacts across runs. The action
+          # normalizes the package version, so a release bump still hits it.
           cache-on-failure: true
+          cache-workspace-crates: true
 
       - name: Apply modifications
         shell: bash

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.33 — 2026-12-29
+
+Fork maintenance release for Windows builds:
+
+- GitHub Actions now runs tests on Windows only. Linux tests and builds are
+  disabled, and macOS builds stay disabled.
+- Pushing a release now starts only the Windows release build. Tests run at
+  the same time and do not block the installer.
+- Rust CI caches keep workspace crates, so later builds reuse compiled
+  dependencies. The Docker image build is removed.
+
 ## 0.1.32 — 2026-12-29
 
 - **Top Wisdom Connect** now finds and connects to slow Wi-Fi printers more
