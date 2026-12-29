@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.29 — unreleased
+## 0.1.29 — 2026-12-29
 
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
   they bulge (one, two or three, set in the Stitch panel once it's on): for
