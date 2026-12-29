@@ -1,7 +1,3 @@
-# Disabled on this fork. It cannot run: the workflows that run the modified
-# app instead are modifications-windows-release.yml and
-# modifications-docker.yml.
-
 name: Tests
 
 # The whole test suite, the studio's included, on the three systems ZigZag
@@ -9,7 +5,10 @@ name: Tests
 # release's branch (0.1.25). Formatting and lints aren't checked here.
 
 on:
-  workflow_call:
+  push:
+    branches: [main, "[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -62,8 +61,17 @@ jobs:
         with:
           cache-on-failure: true
 
+      - name: Apply modifications
+        shell: bash
+        run: bash modifications/apply.sh apply
+
       - name: Build
         run: cargo test --locked --features gui,connect-direct --no-run
 
       - name: Test
         run: cargo test --locked --features gui,connect-direct --no-fail-fast
+
+      - name: Restore original files
+        if: always()
+        shell: bash
+        run: bash modifications/apply.sh revert

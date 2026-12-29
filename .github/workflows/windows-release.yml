@@ -1,6 +1,3 @@
-# Disabled on this fork. It cannot run: modifications-windows-release.yml is
-# the copy that runs the modified app instead.
-
 name: Windows release
 
 # Builds the Windows installer and zip for a ZigZag release and uploads
@@ -13,7 +10,14 @@ name: Windows release
 # Forks can still build unsigned copies without automatic updates.
 
 on:
-  workflow_call:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (e.g. v0.1.0) to build and attach to.
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -86,6 +90,10 @@ jobs:
           python -m pip install --upgrade --quiet pillow
           python packaging/windows/make-icon.py
 
+      - name: Apply modifications
+        shell: bash
+        run: bash modifications/apply.sh apply
+
       - name: Build release binaries
         shell: pwsh
         env:
@@ -99,6 +107,11 @@ jobs:
           --features gui,ble
           --target x86_64-pc-windows-msvc
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+
+      - name: Restore original files
+        if: always()
+        shell: bash
+        run: bash modifications/apply.sh revert
 
       - name: Stage release folder
         id: stage

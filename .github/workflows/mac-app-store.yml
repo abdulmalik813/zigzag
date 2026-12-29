@@ -1,13 +1,17 @@
-# Disabled on this fork. It cannot run: the workflows that run the modified
-# app instead are modifications-windows-release.yml and
-# modifications-docker.yml.
-
 name: Mac App Store
 
 # Independent of the Developer ID DMG and the Windows release.
 # See packaging/macos/app-store.md before enabling uploads.
 on:
-  workflow_call:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect (select a published stable release tag)
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +54,8 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Apply modifications
+        run: bash modifications/apply.sh apply
       - name: Test the desktop interface and file handling
         run: |
           cargo test --locked -p zigzag --bin zigzag-studio --no-default-features \
@@ -68,6 +74,9 @@ jobs:
           "$bin" --mcp-stdio </dev/null || agent_exit=$?
           test "$agent_exit" = 2
           productbuild --component dist/mac-app-store/ZigZag.app /Applications "$RUNNER_TEMP/preview.pkg"
+      - name: Restore original files
+        if: always()
+        run: bash modifications/apply.sh revert
       - name: Save the tested app with executable permissions
         id: archive
         run: |

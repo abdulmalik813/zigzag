@@ -1,11 +1,18 @@
-# Disabled on this fork. It cannot run: the workflow that runs the modified
-# app instead is modifications-windows-release.yml (Windows) and
-# modifications-docker.yml (Linux container image).
-
 name: Linux release
 
 on:
-  workflow_call:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build (e.g. v0.1.3).
+        required: true
+        type: string
+      publish:
+        description: Attach the tested binaries to the existing GitHub release.
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -90,6 +97,10 @@ jobs:
           key: linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
+      - name: Apply modifications
+        working-directory: source
+        run: bash modifications/apply.sh apply
+
       - name: Build release binaries
         working-directory: source
         env:
@@ -100,6 +111,11 @@ jobs:
           cargo build --locked --release --features gui,ble,connect-direct
           --target x86_64-unknown-linux-gnu
           --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+
+      - name: Restore original files
+        if: always()
+        working-directory: source
+        run: bash modifications/apply.sh revert
 
       - name: Package and test the download
         env:

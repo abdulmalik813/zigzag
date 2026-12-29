@@ -1,7 +1,3 @@
-# Disabled on this fork. It cannot run: the workflows that run the modified
-# app instead are modifications-windows-release.yml and
-# modifications-docker.yml.
-
 name: Web package release
 
 # ZigZag's machine-file engine as WebAssembly for JavaScript (wasm/),
@@ -9,7 +5,25 @@ name: Web package release
 # npm tarball.
 
 on:
-  workflow_call:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build (e.g. v0.1.21). Leave empty for a pre-release.
+        required: false
+        type: string
+      publish:
+        description: Attach the tested package to the existing GitHub release (and stage it on npm).
+        default: true
+        type: boolean
+      prerelease:
+        description: >-
+          Instead of a release: a pre-release version (e.g. 0.1.22-pre.1) to
+          build from the branch this is run on and stage on npm under the
+          "next" tag. Nothing is attached to a GitHub release.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -134,11 +148,20 @@ jobs:
           chmod +x "$RUNNER_TEMP/wasm-opt-bin/wasm-opt"
           echo "$RUNNER_TEMP/wasm-opt-bin" >> "$GITHUB_PATH"
 
+      - name: Apply modifications
+        working-directory: source
+        run: bash modifications/apply.sh apply
+
       - name: Build, test and pack
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           PACKAGE_VERSION: ${{ steps.release.outputs.package }}
         run: bash packaging/web/package.sh source "$RELEASE_VERSION" "$PACKAGE_VERSION"
+
+      - name: Restore original files
+        if: always()
+        working-directory: source
+        run: bash modifications/apply.sh revert
 
       - name: Save the tested package
         uses: actions/upload-artifact@v7
