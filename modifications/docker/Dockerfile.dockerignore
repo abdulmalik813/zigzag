@@ -1,0 +1,14 @@
+# Keep the build context to the sources the image needs.
+.git
+target
+dist
+.deps
+.apt
+.run
+.web
+.cloud-attachments
+*.log
+rustup-init.sh
+xkb-shim.c
+xkb-shim.so
+zigzag-preview.png

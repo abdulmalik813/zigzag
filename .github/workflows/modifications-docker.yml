@@ -1,0 +1,77 @@
+name: Modifications Docker image
+
+# Builds the Linux container image from modifications/docker/Dockerfile with
+# the files in modifications/ applied. Pull requests build it to check the
+# change; pushes to main and version branches, release tags, and manual runs
+# on those refs also push the image to GitHub Container Registry
+# (ghcr.io/<owner>/zigzag-yunfu). The original workflows stay untouched.
+
+on:
+  pull_request:
+  push:
+    branches: [main, "[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: modifications-docker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  docker:
+    name: Build the zigzag-yunfu image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Image name and tags
+        id: image
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/$owner/zigzag-yunfu"
+          tags="$image:sha-${GITHUB_SHA::7}"
+          push=false
+          if [[ "$GITHUB_REF" == "refs/heads/main" || "$GITHUB_REF" == refs/heads/[0-9]*.[0-9]*.[0-9]* ]]; then
+            tags="$tags,$image:latest"
+            push=true
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tags="$tags,$image:${GITHUB_REF_NAME}"
+            push=true
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        if: steps.image.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: modifications/docker/Dockerfile
+          push: ${{ steps.image.outputs.push == 'true' }}
+          tags: ${{ steps.image.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
