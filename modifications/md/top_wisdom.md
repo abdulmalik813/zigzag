@@ -185,13 +185,18 @@ The upstream workflows in `.github/workflows/` are kept word for word,
 with two steps added to each build workflow: one applies the overlays
 (`bash modifications/apply.sh apply`) before the build, and one restores
 the original files after (`if: always()`). No workflow files were added.
-The workflow changes disable Linux and macOS builds (see `archive/workflow-changes.md`): `tests.yml` runs on
-Windows only, `linux-release.yml` has its jobs disabled, and `mac-app-store.yml` has its jobs disabled.
+The workflow changes keep macOS builds disabled: `tests.yml` runs on
+Linux and Windows, `linux-release.yml` builds and publishes Linux downloads,
+and `mac-app-store.yml` has its jobs disabled.
 
 - `tests.yml` — applies the overlays before building and running the test
-  suite on Windows, then restores the files.
+  suite on Linux and Windows, then restores the files. The Linux job installs
+  the studio's X11, Wayland and OpenGL build libraries first.
 - `windows-release.yml` — applies the overlays before the Windows release
   build, restores them after.
+- `linux-release.yml` — applies the overlays before the Linux release build,
+  restores them after, and attaches the tested tarball and checksums to the
+  release. It builds in an Ubuntu 22.04 container for glibc 2.35.
 - `web-release.yml` — applies the overlays inside the `source` checkout
   before building, testing and packing the web package, restores them after.
 - `mac-app-store.yml` — keeps the apply/restore steps, but the workflow changes disable its
@@ -202,11 +207,12 @@ Rust with the overlays and are unchanged. The apply step has no skip
 guard: if a tag has no `modifications/`, the build fails instead of
 silently building an unmodified app.
 
-`release-on-push.yml` starts only the Windows release workflow. Tests run
-at the same time and do not block the release. The Windows and test jobs
-use `Swatinem/rust-cache@v2` with workspace-crate caching, so repeated
-builds reuse compiled dependencies; see `archive/workflow-changes.md`.
-The web package release workflow remains for manual runs only.
+`release-on-push.yml` starts the Windows and Linux release workflows and
+waits for both before it publishes the release. Tests run at the same time
+and do not block the release. The Windows, Linux and test jobs use
+`Swatinem/rust-cache@v2` with workspace-crate caching, so repeated builds
+reuse compiled dependencies. The web package release workflow remains for
+manual runs only.
 
 ## Tests
 

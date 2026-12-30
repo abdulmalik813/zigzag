@@ -176,9 +176,10 @@ modification's changes on top.
 - `docs/studio.md`: describes **Export › Split Large Design…**, the machine
   alignment stitches, the PDF template pages and the 1 mm default.
 - `CHANGELOG.md`: keeps the fork release entries on top of upstream's
-  changelog, including 0.1.37 (PDF templates and 1 mm default overlap) and
-  0.1.38 (removable machine alignment stitches); root `CHANGELOG.md` matches
-  it when the overlay is applied.
+  changelog, including 0.1.37 (PDF templates and 1 mm default overlap),
+  0.1.38 (removable machine alignment stitches) and 0.1.39 (Linux downloads
+  and tests); root `CHANGELOG.md` matches the final overlay copy when the
+  overlays are applied.
 - Shared catalogs `modifications/top_wisdom/po/*.po` and `zigzag.pot`:
   updated with the split strings; `modifications/md/top_wisdom.md` notes the
   catalog updates.

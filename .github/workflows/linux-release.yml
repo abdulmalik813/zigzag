@@ -24,8 +24,6 @@ concurrency:
 jobs:
   build:
     name: Build and test x86-64 Linux binaries
-    # Fork: Linux release is disabled.
-    if: false
     runs-on: ubuntu-24.04
     # Keep the glibc baseline at 2.35 without relying on an old hosted runner.
     container: ubuntu:22.04
@@ -98,6 +96,7 @@ jobs:
           workspaces: source -> target
           key: linux-x86_64-ubuntu-22.04
           cache-on-failure: true
+          cache-workspace-crates: true
 
       - name: Apply modifications
         working-directory: source
@@ -144,8 +143,7 @@ jobs:
   publish:
     name: Attach Linux downloads to the release
     needs: build
-    # Fork: Linux release is disabled.
-    if: false
+    if: github.event_name == 'release' || inputs.publish
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -1,8 +1,8 @@
 name: Tests
 
-# The whole test suite, the studio's included, on Windows: for every pull
-# request, and for what's pushed to main and to a release's branch (0.1.25).
-# Formatting and lints aren't checked here.
+# The whole test suite, the studio's included, on Linux and Windows: for
+# every pull request, and for what's pushed to main and to a release's
+# branch (0.1.25). Formatting and lints aren't checked here.
 
 on:
   push:
@@ -33,13 +33,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Fork: Linux and macOS builds are disabled.
+          - { name: Linux, os: ubuntu-24.04 }
           - { name: Windows, os: windows-latest }
+          # Fork: macOS builds are disabled.
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Install the studio's libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libssl-dev libx11-dev libx11-xcb-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev \
+            libegl1-mesa-dev libgl1-mesa-dri libxcursor1 libxrandr2 libxi6 \
+            fonts-dejavu-core
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable

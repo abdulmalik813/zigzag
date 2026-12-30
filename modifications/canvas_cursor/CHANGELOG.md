@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.39 — 2026-12-30
+
+- **Linux downloads are back:** releases now include the x86-64 Linux tarball
+  (`ZigZag-<version>-x86_64-linux.tar.gz`) and `SHA256SUMS-linux.txt` for
+  glibc 2.35 or newer. The workflow builds the studio, CLI and MCP bridge on
+  Ubuntu 22.04, then checks the packaged files, CLI, MCP bridge and a real
+  studio launch under Xvfb before upload.
+- GitHub Actions now runs the tests on Linux and Windows. A pushed release
+  starts both the Windows and Linux builds and waits for both before it
+  publishes.
+
 ## 0.1.38 — 2026-12-30
 
 - **Split Large Design** machine tiles (PES, DST, EXP, JEF, VP3, PEC) now

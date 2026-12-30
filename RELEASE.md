@@ -419,9 +419,14 @@ harmless as long as the source PNG is up to date.
 ## Linux
 
 `.github/workflows/linux-release.yml` builds the editor, CLI, and MCP bridge
-with `gui,ble` from the published release tag. It runs on `ubuntu-24.04`
-inside an Ubuntu 22.04 container, keeping the glibc requirement at 2.35.
-The first supported architecture is x86-64 (`x86_64-unknown-linux-gnu`).
+with `gui,ble,connect-direct` from the published release tag. It runs on
+`ubuntu-24.04` inside an Ubuntu 22.04 container, keeping the glibc
+requirement at 2.35. The first supported architecture is x86-64
+(`x86_64-unknown-linux-gnu`).
+
+A push to `main` that bumps the version in `Cargo.toml` starts this workflow
+alongside the Windows release build. `release-on-push.yml` waits for both
+builds before it publishes the release as the latest one.
 
 The workflow uploads `ZigZag-<version>-x86_64-linux.tar.gz` and
 `SHA256SUMS-linux.txt`. The archive includes all three executable files,

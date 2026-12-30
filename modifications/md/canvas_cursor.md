@@ -41,7 +41,8 @@ Overlay folder: `modifications/canvas_cursor/`
   `pointer_on_canvas(input)` is true. Also has a widget test for the crosshair
   over the canvas and over a panel.
 - `docs/studio.md`: notes that tool cursors show only over the canvas.
-- `CHANGELOG.md`: adds the 0.1.38 fix line.
+- `CHANGELOG.md`: adds the 0.1.38 cursor fix line and keeps the 0.1.39
+  release lines.
 
 The `src/studio/app.rs`, `docs/studio.md` and `CHANGELOG.md` copies start from
 the combined copies owned by `split_large` and keep its split changes on top.
