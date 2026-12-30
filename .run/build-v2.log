@@ -1,0 +1,20 @@
+Already applied: modifications/patches/0001-fix-path-tools-import.patch
+Already applied: modifications/patches/0002-auto-start-end.patch
+   Compiling zigzag-core v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/core)
+warning: variable does not need to be mutable
+   --> crates/ecp/src/net.rs:173:9
+    |
+173 |     let mut found: Vec<String> = ask_the_network(wait).iter().map(|a| a.to_string()).collect();
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `zigzag-ecp` (lib) generated 1 warning (run `cargo fix --lib -p zigzag-ecp` to apply 1 suggestion)
+   Compiling zigzag-editor v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/editor)
+   Compiling zigzag-cli v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/cli)
+   Compiling zigzag-matte v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/matte)
+   Compiling zigzag-studio-ui v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/studio-ui)
+   Compiling zigzag v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb)
+    Finished `trial` profile [optimized] target(s) in 10.00s

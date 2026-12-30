@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Split Large Design** gains **Upload to Printer**: it exports DST tiles and
+  pushes them to Top Wisdom Connect with short printer names (`R1C1.dst`,
+  `R1C2.dst`, …), while the folder keeps the longer tile names. Top Wisdom
+  printers take DST, so this button exports DST even when another Format is
+  chosen. If no printer is selected, Top Wisdom Connect opens, finds one and
+  uploads the queued tiles when it connects.
+- **Top Wisdom Connect** can hold a folder of files waiting to upload before a
+  printer is connected, and starts uploading them as soon as it connects.
+
 ## 0.1.34 — 2026-12-30
 
 - **Top Wisdom Connect** now uploads the design you are editing. It asks to

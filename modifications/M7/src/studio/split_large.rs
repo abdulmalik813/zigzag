@@ -49,6 +49,10 @@ pub struct SplitWindow {
     pub done: usize,
     pub total: usize,
     stem: String,
+    /// Upload the exported tiles to Top Wisdom Connect when the export ends.
+    upload_after: bool,
+    /// Exported tile files with the short names the printer can hold.
+    pending_upload: Option<Vec<(PathBuf, String)>>,
 }
 
 impl SplitWindow {
@@ -76,6 +80,8 @@ impl SplitWindow {
             done: 0,
             total: rows * columns,
             stem,
+            upload_after: false,
+            pending_upload: None,
         };
         w.refresh_existing();
         w
@@ -129,6 +135,18 @@ impl SplitWindow {
                     self.total = total;
                 }
                 Ok(Told::End(r)) => {
+                    if self.upload_after
+                        && let Ok(outcome) = &r
+                        && !outcome.stopped
+                        && !outcome.files.is_empty()
+                        && let Ok(plan) = self.plan()
+                    {
+                        let files = printer_files(&outcome.files, &plan, &self.stem, self.format);
+                        if !files.is_empty() {
+                            self.pending_upload = Some(files);
+                        }
+                    }
+                    self.upload_after = false;
                     self.summary = Some(summary(r));
                     self.exporting = None;
                     return;
@@ -144,7 +162,9 @@ impl SplitWindow {
     }
 
     /// Cut the design into its tiles and write their files, on a worker.
-    fn export(&mut self, ctx: &egui::Context) {
+    /// With `upload`, the files go to Top Wisdom Connect when the export
+    /// ends; Top Wisdom printers take DST, so that export uses DST tiles.
+    fn export(&mut self, ctx: &egui::Context, upload: bool) {
         let Some(folder) = self.folder.clone() else {
             return;
         };
@@ -154,6 +174,10 @@ impl SplitWindow {
         if self.busy() {
             return;
         }
+        if upload && self.format != "dst" {
+            self.format = "dst";
+            self.refresh_existing();
+        }
         let (design, stem, format, options) = (
             self.design.clone(),
             self.stem.clone(),
@@ -161,6 +185,8 @@ impl SplitWindow {
             self.options.clone(),
         );
         self.summary = None;
+        self.pending_upload = None;
+        self.upload_after = upload;
         self.done = 0;
         self.total = plan.tiles.len();
         let job = spawn(ctx, move |send, stop| {
@@ -176,6 +202,26 @@ impl SplitWindow {
         });
         self.exporting = Some(job);
     }
+}
+
+/// The exported tile files with short names the printer can hold (its name
+/// field takes 8 base characters plus a 3-letter extension). The files on
+/// disk keep their longer `{stem}_row{row}_col{col}` names. Top Wisdom
+/// printers take DST files.
+fn printer_files(files: &[PathBuf], plan: &Plan, stem: &str, format: &str) -> Vec<(PathBuf, String)> {
+    files
+        .iter()
+        .filter_map(|path| {
+            let local = path.file_name()?.to_string_lossy();
+            let tile = plan.tiles.iter().find(|t| {
+                split::file_name(stem, format, t.row + 1, t.col + 1) == local
+            })?;
+            Some((
+                path.clone(),
+                format!("R{}C{}.{}", tile.row + 1, tile.col + 1, format),
+            ))
+        })
+        .collect()
 }
 
 /// One line saying what an export came to.
@@ -237,7 +283,7 @@ impl Studio {
             return;
         };
         w.tick();
-        let (mut close, mut export, mut choose) = (false, false, false);
+        let (mut close, mut export, mut upload, mut choose) = (false, false, false, false);
         use crate::dialog;
         let modal = dialog::show_with(ctx, egui::Id::unique("split-large-design"), dialog::Place::Top, 22, |ui| {
             ui.set_width(520.0);
@@ -364,6 +410,14 @@ impl Studio {
                     if dialog::primary(ui, tr("Export"), can).clicked() && can {
                         export = true;
                     }
+                    let upload_button = if can {
+                        dialog::secondary(ui, tr("Upload to Printer"))
+                    } else {
+                        dialog::primary(ui, tr("Upload to Printer"), false)
+                    };
+                    if upload_button.clicked() && can {
+                        upload = true;
+                    }
                     if dialog::secondary(ui, tr("Close")).clicked() {
                         close = true;
                     }
@@ -379,8 +433,17 @@ impl Studio {
             }
             return;
         }
-        if export {
-            w.export(ctx);
+        if upload {
+            w.export(ctx, true);
+        } else if export {
+            w.export(ctx, false);
+        }
+        if let Some(files) = w.pending_upload.take() {
+            if let Some(s) = &w.summary {
+                self.ws.status = s.clone();
+            }
+            self.top_wisdom_upload_files(files, ctx);
+            return;
         }
         if choose {
             let req = crate::file_dialog::Request::folder().directory(w.folder.clone().or_else(|| self.doc_dir()));
@@ -628,6 +691,72 @@ mod tests {
         h.run_steps(2);
         assert!(h.state().split_window.is_none());
         assert!(h.state().ws.status.contains("Wrote 4 files"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn uploading_the_split_folder_exports_dst_tiles_with_short_printer_names() {
+        let mut s = Studio::with_file(None, None);
+        patch(&mut s);
+        let dir = scratch("upload-folder");
+        let folder = dir.join("folder").join("xxx");
+        s.open_split_window();
+        {
+            let w = s.split_window.as_mut().unwrap();
+            assert_eq!(w.format, "pes", "the window opens with PES");
+            w.rows = 2;
+            w.columns = 2;
+            w.overlap_mm = 5.0;
+        }
+        s.split_folder_chosen(folder.clone());
+        let ctx = egui::Context::default();
+        s.split_window.as_mut().unwrap().export(&ctx, true);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            s.split_window.as_mut().unwrap().tick();
+            if s.split_window.as_ref().unwrap().pending_upload.is_some() {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "the export did not finish");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let w = s.split_window.as_ref().unwrap();
+        assert_eq!(w.format, "dst", "Top Wisdom printers take DST tiles");
+        let files = w.pending_upload.as_ref().unwrap();
+        let names: Vec<&str> = files.iter().map(|(_, name)| name.as_str()).collect();
+        assert_eq!(names, ["R1C1.dst", "R1C2.dst", "R2C1.dst", "R2C2.dst"]);
+        for (path, _) in files {
+            assert!(path.is_file(), "{}", path.display());
+            assert!(
+                path.file_name().unwrap().to_string_lossy().starts_with("Rose_row"),
+                "the folder keeps the long tile names: {}",
+                path.display()
+            );
+            assert_eq!(path.extension().unwrap(), "dst");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_upload_button_starts_the_export_for_the_printer() {
+        let mut h = harness();
+        h.run_steps(2);
+        patch(h.state_mut());
+        h.run_steps(2);
+        h.state_mut().run_action(Action::ExportSplit);
+        h.run_steps(2);
+        let dir = scratch("upload-button");
+        let folder = dir.join("folder").join("xxx");
+        h.state_mut().split_folder_chosen(folder);
+        h.run_steps(1);
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Upload to Printer")
+            .click();
+        h.run_steps(1);
+        let w = h.state().split_window.as_ref().expect("open");
+        assert!(w.busy(), "the button starts the tile export");
+        assert!(w.upload_after, "the export sends its files to the printer");
+        h.state_mut().split_window = None;
+        std::thread::sleep(std::time::Duration::from_millis(100));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

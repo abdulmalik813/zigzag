@@ -1,0 +1,92 @@
+warning: variable does not need to be mutable
+   --> crates\ecp\src\net.rs:173:9
+    |
+173 |     let mut found: Vec<String> = ask_the_network(wait).iter().map(|a| a.to_string()).collect();
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `zigzag-ecp` (lib) generated 1 warning (run `cargo fix --lib -p zigzag-ecp` to apply 1 suggestion)
+   Compiling zigzag v0.1.33 (C:\Users\abdul\.freebuff\worktrees\75e97c6e\a9270f1ce669bd9d0942b6a129424ded3dd6bb6af330effc)
+warning: function `linux_install_writable` is never used
+   --> src\studio\update.rs:321:4
+    |
+321 | fn linux_install_writable() -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `prepare_linux` is never used
+    --> src\studio\update.rs:1115:8
+     |
+1115 | pub fn prepare_linux(
+     |        ^^^^^^^^^^^^^
+
+warning: function `swap_linux` is never used
+    --> src\studio\update.rs:1331:8
+     |
+1331 | pub fn swap_linux(stage: &Path, install_dir: &Path) -> Result<(), String> {
+     |        ^^^^^^^^^^
+
+warning: constant `WATCH_STARTUP` is never used
+    --> src\studio\update.rs:1436:7
+     |
+1436 | const WATCH_STARTUP: &str = "ZIGZAG_WATCH_STARTUP";
+     |       ^^^^^^^^^^^^^
+
+warning: field `wayland_looked` is never read
+   --> src\studio\zoom.rs:103:5
+    |
+ 79 | pub struct Zoom {
+    |            ---- field in this struct
+...
+103 |     wayland_looked: Option<f64>,
+    |     ^^^^^^^^^^^^^^
+
+warning: constant `DOWNLOAD_ATTEMPTS` is never used
+  --> src\studio\wlan\top_wisdom\protocol.rs:72:7
+   |
+72 | const DOWNLOAD_ATTEMPTS: usize = 4;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `DOWNLOAD_RETRY` is never used
+  --> src\studio\wlan\top_wisdom\protocol.rs:73:7
+   |
+73 | const DOWNLOAD_RETRY: Duration = Duration::from_millis(300);
+   |       ^^^^^^^^^^^^^^
+
+warning: function `request_download_chunk` is never used
+   --> src\studio\wlan\top_wisdom\protocol.rs:554:4
+    |
+554 | fn request_download_chunk(
+    |    ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `download_file` is never used
+   --> src\studio\wlan\top_wisdom\protocol.rs:716:15
+    |
+716 | pub(crate) fn download_file(
+    |               ^^^^^^^^^^^^^
+
+warning: function `part_path` is never used
+   --> src\studio\wlan\top_wisdom\protocol.rs:774:4
+    |
+774 | fn part_path(destination: &Path) -> PathBuf {
+    |    ^^^^^^^^^
+
+warning: function `old_path` is never used
+   --> src\studio\wlan\top_wisdom\protocol.rs:783:4
+    |
+783 | fn old_path(destination: &Path) -> PathBuf {
+    |    ^^^^^^^^
+
+warning: function `replace_download` is never used
+   --> src\studio\wlan\top_wisdom\protocol.rs:795:4
+    |
+795 | fn replace_download(part: &Path, destination: &Path) -> Result<(), String> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: `zigzag` (bin "zigzag-studio") generated 12 warnings
+    Finished `trial` profile [optimized] target(s) in 56.95s
+EXIT:0

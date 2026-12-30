@@ -1,0 +1,33 @@
+    Checking zigzag-core v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/core)
+warning: variable does not need to be mutable
+   --> crates/ecp/src/net.rs:173:9
+    |
+173 |     let mut found: Vec<String> = ask_the_network(wait).iter().map(|a| a.to_string()).collect();
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `zigzag-ecp` (lib) generated 1 warning (run `cargo fix --lib -p zigzag-ecp` to apply 1 suggestion)
+    Checking zigzag-editor v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/editor)
+    Checking zigzag-cli v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/cli)
+    Checking zigzag-matte v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/matte)
+error[E0429]: `self` imports are only allowed within a { } list
+  --> crates/editor/../../src/editor/tools/path_tools.rs:15:21
+   |
+15 | use crate::pathtools::self;
+   |                     ^^^^^^
+   |
+help: consider importing the module directly
+   |
+15 - use crate::pathtools::self;
+15 + use crate::pathtools;
+   |
+help: alternatively, use the multi-path `use` syntax to import `self`
+   |
+15 | use crate::pathtools::{self};
+   |                       +    +
+
+For more information about this error, try `rustc --explain E0429`.
+error: could not compile `zigzag-editor` (lib) due to 1 previous error

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ZigZag</title>
+<style>
+html, body { margin: 0; padding: 0; background: #111; height: 100%; overflow: hidden; }
+#screen { width: 100vw; height: 100vh; }
+#note { position: fixed; left: 8px; bottom: 8px; color: #aaa; font: 12px sans-serif; background: rgba(0,0,0,.6); padding: 4px 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="screen"></div>
+<div id="note">Connecting…</div>
+<script type="module">
+import RFB from './noVNC-1.5.0/core/rfb.js';
+const note = document.getElementById('note');
+try {
+  const rfb = new RFB(document.getElementById('screen'), `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/websockify`);
+  rfb.scaleViewport = true;
+  rfb.addEventListener('connect', () => { note.style.display = 'none'; });
+  rfb.addEventListener('disconnect', (e) => { note.style.display = ''; note.textContent = 'Disconnected' + (e.detail && e.detail.clean ? '' : ' (retrying)'); setTimeout(() => location.reload(), 2000); });
+} catch (e) {
+  note.textContent = 'Error: ' + e.message;
+}
+</script>
+</body>
+</html>

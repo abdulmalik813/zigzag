@@ -1,0 +1,35 @@
+Overlaid: AGENTS.md (from modifications/v1/AGENTS.md)
+Overlaid: src/core.rs (from modifications/v2/src/core.rs)
+Overlaid: src/document/mod.rs (from modifications/v2/src/document/mod.rs)
+Overlaid: src/editor/tools/design_start_end.rs (from modifications/v2/src/editor/tools/design_start_end.rs)
+Overlaid: src/editor/tools/mod.rs (from modifications/v2/src/editor/tools/mod.rs)
+Overlaid: src/editor/tools/select.rs (from modifications/v2/src/editor/tools/select.rs)
+Overlaid: src/editor/tools/view_tools.rs (from modifications/v2/src/editor/tools/view_tools.rs)
+Overlaid: src/editor/workspace.rs (from modifications/v2/src/editor/workspace.rs)
+Overlaid: src/formats/mod.rs (from modifications/v2/src/formats/mod.rs)
+Overlaid: src/formats/plan.rs (from modifications/v2/src/formats/plan.rs)
+Overlaid: src/formats/repair.rs (from modifications/v2/src/formats/repair.rs)
+Overlaid: src/start_end.rs (from modifications/v2/src/start_end.rs)
+Overlaid: src/studio/dock.rs (from modifications/v2/src/studio/dock.rs)
+Overlaid: src/studio/main.rs (from modifications/v2/src/studio/main.rs)
+Overlaid: src/studio/rehearse/encode.rs (from modifications/v2/src/studio/rehearse/encode.rs)
+Overlaid: src/studio/start_end.rs (from modifications/v2/src/studio/start_end.rs)
+Overlaid: wasm/src/lib.rs (from modifications/v2/wasm/src/lib.rs)
+   Compiling zigzag-core v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/core)
+warning: variable does not need to be mutable
+   --> crates/ecp/src/net.rs:173:13
+    |
+173 |     let mut found: Vec<String> = ask_the_network(wait).iter().map(|a| a.to_string()).collect();
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `zigzag-ecp` (lib) generated 1 warning (run `cargo fix --lib -p zigzag-ecp` to apply 1 suggestion)
+   Compiling zigzag-editor v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/editor)
+   Compiling zigzag-cli v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/cli)
+   Compiling zigzag-matte v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/matte)
+   Compiling zigzag-studio-ui v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb/crates/studio-ui)
+   Compiling zigzag v0.1.28 (/workspace/chats/5385029276fc3e0865a5d1bb)
+    Finished `trial` profile [optimized] target(s) in 6.93s

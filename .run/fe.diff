@@ -1,0 +1,1068 @@
+--- src/studio/font_explorer.rs	2026-12-29 21:00:30.428686200 -0400
++++ modifications/M4/src/studio/font_explorer.rs	2026-12-29 15:21:17.083688500 -0400
+@@ -5,7 +5,7 @@
+ use crate::app::Studio;
+ use crate::canvas::{self, View};
+ use crate::cloth_view::{self, Ground};
+-use crate::fonts::{FontItem, Have};
++use crate::fonts::{CatFont, FontItem, FontStore, Have};
+ use crate::icons::Icon;
+ use crate::preview_zoom::PreviewZoom;
+ use crate::{dialog, theme, units};
+@@ -13,6 +13,7 @@
+ use preview::{Sample, Worker};
+ use std::collections::{HashMap, VecDeque};
+ use std::sync::mpsc;
++use zigzag::cloud::google_fonts::{self, Face, GoogleFont};
+ use zigzag::document::{Settings, TextSpec};
+ use zigzag::params::Params;
+ use zigzag::svg::{self, FontLike};
+@@ -39,10 +40,21 @@
+     search: String,
+     styles: [bool; 4],
+     style: usize,
++    /// Faces a Google family offers: every weight, upright and italic.
++    faces: Vec<Face>,
+     height: f64,
+     category: Option<Category>,
+     /// The text's font, that isn't on this computer: drawn in a stand-in.
+     missing: bool,
++    /// A family from the bundled Google Fonts list.
++    google: bool,
++}
++
++/// Which list the Font Explorer is showing.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum Library {
++    Local,
++    Google,
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -159,6 +171,9 @@
+     settings: Settings,
+     fonts: std::sync::Arc<[FontItem]>,
+     rows: Vec<Row>,
++    /// The other library's rows, swapped in when its tab is picked.
++    google_rows: Vec<Row>,
++    library: Library,
+     chosen: usize,
+     other: Option<usize>,
+     active_right: bool,
+@@ -179,6 +194,10 @@
+     /// and how tall it was when the bar below it was taken hold of.
+     share: Option<f32>,
+     split_from: f32,
++    /// What the last Google Fonts scan saw, so rows are only walked when a
++    /// download starts or finishes or the available fonts change.
++    seen_rev: u64,
++    seen_faces: usize,
+     /// The rows listed, how far they're scrolled, and the row at the top
+     /// with how much of it is past it: kept there while others come and go.
+     listed: Vec<usize>,
+@@ -241,119 +260,18 @@
+             )
+         };
+         let fonts = self.fonts();
+-        let catalogue: HashMap<_, _> = self
+-            .font_store
+-            .catalogue
+-            .iter()
+-            .filter_map(|f| Category::known(&f.category).map(|c| (f.family.as_str(), c)))
+-            .collect();
+-        let db = svg::fontdb();
+-        let mut styles = HashMap::new();
+-        for f in db.faces() {
+-            let index = usize::from(f.weight.0 >= 600)
+-                + 2 * usize::from(f.style != usvg::fontdb::Style::Normal);
+-            for (name, _) in &f.families {
+-                styles.entry(name.as_str()).or_insert([false; 4])[index] = true;
+-            }
+-        }
+-        // A variable font is one face, listed at its usual weight, that's
+-        // drawn at any its file covers. (Only where a family has no other
+-        // face for the weight: it means opening the file.)
+-        for f in db.faces() {
+-            let italic = 2 * usize::from(f.style != usvg::fontdb::Style::Normal);
+-            let lacks = |s: &[bool; 4]| s[italic] != s[italic + 1];
+-            if f.families.iter().any(|(n, _)| styles.get(n.as_str()).is_some_and(lacks))
+-                && let Some((lightest, heaviest)) = weights(&db, f.id)
+-            {
+-                for (name, _) in &f.families {
+-                    if let Some(s) = styles.get_mut(name.as_str()) {
+-                        s[italic] |= lightest < 600.0;
+-                        s[italic + 1] |= heaviest >= 600.0;
+-                    }
+-                }
+-            }
+-        }
+-        let wanted = usize::from(base.bold) + 2 * usize::from(base.italic);
+-        let mut rows = Vec::new();
+-        for item in fonts.iter().filter(|f| f.have == Have::Here) {
+-            let mut available = styles
+-                .get(item.name.as_str())
+-                .copied()
+-                .unwrap_or([false; 4]);
+-            if item.bx || !available.contains(&true) {
+-                available = [true, false, false, false];
+-            }
+-            // (The text's own font keeps the style it has, whatever its
+-            // files say: opening this and choosing it changes nothing.)
+-            if item.name == base.font {
+-                available[wanted] = true;
+-            }
+-            let style = [wanted, wanted & 2, wanted & 1, 0, 1, 2, 3]
+-                .into_iter()
+-                .find(|&s| available[s])
+-                .unwrap();
+-            let category =
+-                catalogue
+-                    .get(item.name.as_str())
+-                    .copied()
+-                    .or(match item.name.as_str() {
+-                        "Dancing Script" | "Cookie" | "Satisfy" | "Yellowtail" | "Sacramento" => {
+-                            Some(Category::Script)
+-                        }
+-                        "Graduate" | "Bebas Neue" | "Righteous" | "Staatliches" => {
+-                            Some(Category::Display)
+-                        }
+-                        _ => None,
+-                    });
+-            // Apply the BX digitizer's default once. Subsequent edits to
+-            // the field are authoritative for both the sample and Use Font.
+-            let height = if item.bx && item.name != base.font {
+-                let mut spec = base.clone();
+-                spec.font.clone_from(&item.name);
+-                crate::lettering::picked_font(&mut spec, &base.font, std::slice::from_ref(item));
+-                spec.size_mm
+-            } else {
+-                base.size_mm
+-            };
+-            rows.push(Row {
+-                font: item.clone(),
+-                search: item.name.to_lowercase(),
+-                styles: available,
+-                style,
+-                height,
+-                category,
+-                missing: false,
+-            });
+-        }
++        let here = self.fonts_here();
++        let mut rows = local_rows(&base, &fonts, &self.font_store.catalogue);
+         if rows.is_empty() {
+             return;
+         }
+-        // The text's font isn't here: it's listed all the same, so it's
+-        // kept unless another is picked.
+-        if !rows.iter().any(|r| r.font.name == base.font) {
+-            let mut styles = [false; 4];
+-            styles[wanted] = true;
+-            rows.push(Row {
+-                font: fonts.iter().find(|f| f.name == base.font).cloned().unwrap_or_else(|| FontItem {
+-                    name: base.font.clone(),
+-                    have: Have::Download,
+-                    embroidery: false,
+-                    bx: false,
+-                    new: false,
+-                }),
+-                search: base.font.to_lowercase(),
+-                styles,
+-                style: wanted,
+-                height: base.size_mm,
+-                category: catalogue.get(base.font.as_str()).copied(),
+-                // (Named in other letters, big or small, it may be here.)
+-                missing: svg::font_like(&base.font).is_none(),
+-            });
+-        }
+         // In name order, whatever is picked: the list opens at the text's
+         // own font, with the one before it in view.
+         rows.sort_by(|a, b| (&a.search, &a.font.name).cmp(&(&b.search, &b.font.name)));
+         let chosen = rows.iter().position(|r| r.font.name == base.font).unwrap_or(0);
++        let google_rows = google_rows(&base, &here, &self.font_store);
++        let seen_rev = self.font_store.catalogue_rev();
++        let seen_faces = svg::font_faces();
+         self.lettering.explorer = Some(Explorer {
+             tab: self.active_tab(),
+             uid,
+@@ -370,6 +288,8 @@
+             settings: self.ed.doc.settings.clone(),
+             fonts,
+             rows,
++            google_rows,
++            library: Library::Local,
+             chosen,
+             revision: 0,
+             search: String::new(),
+@@ -383,6 +303,8 @@
+             changed_at: f64::NEG_INFINITY,
+             share: self.prefs.font_preview_share,
+             split_from: 0.,
++            seen_rev,
++            seen_faces,
+             listed: Vec::new(),
+             scroll: 0.,
+             anchor: (chosen, -ROW),
+@@ -445,6 +367,190 @@
+     }
+ }
+ 
++/// The local (computer and bundled) fonts for the explorer, including the
++/// text's own font when it isn't here, so opening the explorer and leaving
++/// it unchanged keeps that font.
++fn local_rows(base: &TextSpec, fonts: &[FontItem], catalogue: &[CatFont]) -> Vec<Row> {
++    let catalogue: HashMap<_, _> = catalogue
++        .iter()
++        .filter_map(|f| Category::known(&f.category).map(|c| (f.family.as_str(), c)))
++        .collect();
++    let db = svg::fontdb();
++    let mut styles = HashMap::new();
++    for f in db.faces() {
++        let index = usize::from(f.weight.0 >= 600)
++            + 2 * usize::from(f.style != usvg::fontdb::Style::Normal);
++        for (name, _) in &f.families {
++            styles.entry(name.as_str()).or_insert([false; 4])[index] = true;
++        }
++    }
++    // A variable font is one face, listed at its usual weight, that's
++    // drawn at any its file covers. (Only where a family has no other
++    // face for the weight: it means opening the file.)
++    for f in db.faces() {
++        let italic = 2 * usize::from(f.style != usvg::fontdb::Style::Normal);
++        let lacks = |s: &[bool; 4]| s[italic] != s[italic + 1];
++        if f.families.iter().any(|(n, _)| styles.get(n.as_str()).is_some_and(lacks))
++            && let Some((lightest, heaviest)) = weights(&db, f.id)
++        {
++            for (name, _) in &f.families {
++                if let Some(s) = styles.get_mut(name.as_str()) {
++                    s[italic] |= lightest < 600.0;
++                    s[italic + 1] |= heaviest >= 600.0;
++                }
++            }
++        }
++    }
++    let wanted = usize::from(base.bold) + 2 * usize::from(base.italic);
++    let mut rows = Vec::new();
++    for item in fonts.iter().filter(|f| f.have == Have::Here) {
++        let mut available = styles
++            .get(item.name.as_str())
++            .copied()
++            .unwrap_or([false; 4]);
++        if item.bx || !available.contains(&true) {
++            available = [true, false, false, false];
++        }
++        // (The text's own font keeps the style it has, whatever its
++        // files say: opening this and choosing it changes nothing.)
++        if item.name == base.font {
++            available[wanted] = true;
++        }
++        let style = [wanted, wanted & 2, wanted & 1, 0, 1, 2, 3]
++            .into_iter()
++            .find(|&s| available[s])
++            .unwrap();
++        let category =
++            catalogue
++                .get(item.name.as_str())
++                .copied()
++                .or(match item.name.as_str() {
++                    "Dancing Script" | "Cookie" | "Satisfy" | "Yellowtail" | "Sacramento" => {
++                        Some(Category::Script)
++                    }
++                    "Graduate" | "Bebas Neue" | "Righteous" | "Staatliches" => {
++                        Some(Category::Display)
++                    }
++                    _ => None,
++                });
++        // Apply the BX digitizer's default once. Subsequent edits to
++        // the field are authoritative for both the sample and Use Font.
++        let height = if item.bx && item.name != base.font {
++            let mut spec = base.clone();
++            spec.font.clone_from(&item.name);
++            crate::lettering::picked_font(&mut spec, &base.font, std::slice::from_ref(item));
++            spec.size_mm
++        } else {
++            base.size_mm
++        };
++        rows.push(Row {
++            font: item.clone(),
++            search: item.name.to_lowercase(),
++            styles: available,
++            style,
++            faces: Vec::new(),
++            height,
++            category,
++            missing: false,
++            google: false,
++        });
++    }
++    if rows.is_empty() {
++        return rows;
++    }
++    // The text's font isn't here: it's listed all the same, so it's
++    // kept unless another is picked.
++    if !rows.iter().any(|r| r.font.name == base.font) {
++        let mut styles = [false; 4];
++        styles[wanted] = true;
++        rows.push(Row {
++            font: fonts.iter().find(|f| f.name == base.font).cloned().unwrap_or_else(|| FontItem {
++                name: base.font.clone(),
++                have: Have::Download,
++                embroidery: false,
++                bx: false,
++                new: false,
++            }),
++            search: base.font.to_lowercase(),
++            styles,
++            style: wanted,
++            faces: Vec::new(),
++            height: base.size_mm,
++            category: catalogue.get(base.font.as_str()).copied(),
++            // (Named in other letters, big or small, it may be here.)
++            missing: svg::font_like(&base.font).is_none(),
++            google: false,
++        });
++    }
++    rows
++}
++
++/// All of Google Fonts for the Google Fonts section: the bundled metadata's
++/// weights and styles, marked as already here when the family was downloaded.
++fn google_rows(base: &TextSpec, here: &[String], store: &FontStore) -> Vec<Row> {
++    let wanted = usize::from(base.bold) + 2 * usize::from(base.italic);
++    let mut rows = Vec::new();
++    for g in google_fonts::all() {
++        let have = if here.iter().any(|h| h.eq_ignore_ascii_case(&g.family)) {
++            Have::Here
++        } else if store.getting(&g.family) || store.google_getting(&g.family) {
++            Have::Getting
++        } else {
++            Have::Download
++        };
++        let mut styles = [false; 4];
++        for face in &g.faces {
++            let index = usize::from(face.weight >= 600) + 2 * usize::from(face.italic);
++            styles[index] = true;
++        }
++        if !styles.contains(&true) {
++            styles[0] = true;
++        }
++        // (The text's own font keeps the style it has, whatever its
++        // files say: opening this and choosing it changes nothing.)
++        if g.family == base.font {
++            styles[wanted] = true;
++        }
++        let mut faces = g.faces.clone();
++        if faces.is_empty() {
++            faces.push(Face {
++                weight: 400,
++                italic: false,
++            });
++        }
++        faces.sort_by_key(|face| (face.italic, face.weight));
++        faces.dedup();
++        let want_weight = base.weight.unwrap_or(if base.bold { 700 } else { 400 });
++        let style = faces
++            .iter()
++            .enumerate()
++            .min_by_key(|(_, face)| {
++                (face.italic != base.italic, face.weight.abs_diff(want_weight))
++            })
++            .map(|(i, _)| i)
++            .unwrap_or(0);
++        rows.push(Row {
++            font: FontItem {
++                name: g.family.clone(),
++                have,
++                embroidery: false,
++                bx: false,
++                new: false,
++            },
++            search: g.family.to_lowercase(),
++            styles,
++            style,
++            faces,
++            height: base.size_mm,
++            category: Category::known(&g.category),
++            missing: false,
++            google: true,
++        });
++    }
++    rows.sort_by(|a, b| (&a.search, &a.font.name).cmp(&(&b.search, &b.font.name)));
++    rows
++}
++
+ /// Read font files off the UI thread. Publish results in list order.
+ fn scan_fonts<T: Send + 'static>(
+     ctx: &egui::Context,
+@@ -474,8 +580,27 @@
+         let row = &self.rows[i];
+         let mut spec = self.base.clone();
+         spec.font = row.font.name.clone();
+-        spec.bold = row.style & 1 != 0;
+-        spec.italic = row.style & 2 != 0;
++        if row.google {
++            let face = row.faces.get(row.style).copied().unwrap_or(Face {
++                weight: 400,
++                italic: false,
++            });
++            spec.bold = face.weight >= 600;
++            spec.italic = face.italic;
++            let target = if spec.bold { 700 } else { 400 };
++            let default = row
++                .faces
++                .iter()
++                .filter(|f| f.italic == face.italic)
++                .min_by_key(|f| f.weight.abs_diff(target))
++                .map(|f| f.weight)
++                .unwrap_or(face.weight);
++            spec.weight = (face.weight != default).then_some(face.weight);
++        } else {
++            spec.bold = row.style & 1 != 0;
++            spec.italic = row.style & 2 != 0;
++            spec.weight = None;
++        }
+         if spec.font != self.base.font {
+             crate::lettering::picked_font(&mut spec, &self.base.font, &self.fonts);
+         }
+@@ -512,6 +637,13 @@
+         if self.supported.is_empty() {
+             let text = self.base.case.apply(&self.word);
+             self.supported = vec![None; self.rows.len()];
++            for (i, row) in self.rows.iter().enumerate() {
++                if row.font.have != Have::Here {
++                    // (A Google Fonts family not downloaded yet: its
++                    // letters can't be checked, so list it.)
++                    self.supported[i] = Some(true);
++                }
++            }
+             // The ones in view first: six rows of the list and what's in
+             // the preview. Then outward from there.
+             let panes: Vec<_> = self.panes().into_iter().flatten().collect();
+@@ -519,19 +651,22 @@
+             let mut order: Vec<_> = (0..self.rows.len()).collect();
+             order.sort_by_key(|&i| (!panes.contains(&i), i.abs_diff(middle)));
+             let rest = order.split_off(order.len().min(8));
+-            for i in order {
++            for i in order.iter().copied().filter(|&i| self.rows[i].font.have == Have::Here) {
+                 let lacks = svg::font_lacks(&self.rows[i].font.name, &text);
+                 self.supported[i] = Some(lacks.is_empty());
+             }
+             if !rest.is_empty() {
+                 let names: Vec<_> = rest
+                     .into_iter()
++                    .filter(|&i| self.rows[i].font.have == Have::Here)
+                     .map(|i| (i, self.rows[i].font.name.clone()))
+                     .collect();
+-                let results = names
+-                    .into_iter()
+-                    .map(move |(i, name)| (i, svg::font_lacks(&name, &text).is_empty()));
+-                self.checking = Some(scan_fonts(ctx, results));
++                if !names.is_empty() {
++                    let results = names
++                        .into_iter()
++                        .map(move |(i, name)| (i, svg::font_lacks(&name, &text).is_empty()));
++                    self.checking = Some(scan_fonts(ctx, results));
++                }
+             }
+         }
+         if let Some(rx) = &self.checking {
+@@ -752,7 +887,80 @@
+             .collect()
+     }
+ 
+-    fn ui(&mut self, ui: &mut egui::Ui, studio: &Studio) -> Option<bool> {
++    /// Keep the Google Fonts rows in step with downloads started outside
++    /// the explorer (a document's font, or the font menu). True when a
++    /// family arrived and its previews and checks must start again.
++    fn sync_google(&mut self, studio: &mut Studio) -> bool {
++        if self.library != Library::Google {
++            return false;
++        }
++        let rev = studio.font_store.catalogue_rev();
++        let faces = svg::font_faces();
++        if rev == self.seen_rev && faces == self.seen_faces {
++            return false;
++        }
++        let new_faces = faces != self.seen_faces;
++        self.seen_rev = rev;
++        self.seen_faces = faces;
++        let here = studio.fonts_here();
++        let mut arrived = false;
++        for row in &mut self.rows {
++            if !row.google {
++                continue;
++            }
++            let have = if here.iter().any(|h| h.eq_ignore_ascii_case(&row.font.name)) {
++                Have::Here
++            } else if studio.font_store.getting(&row.font.name)
++                || studio.font_store.google_getting(&row.font.name)
++            {
++                Have::Getting
++            } else {
++                Have::Download
++            };
++            if row.font.have != have {
++                arrived |= have == Have::Here;
++                row.font.have = have;
++            }
++        }
++        let changed = arrived || new_faces;
++        if changed {
++            self.supported.clear();
++            self.checking = None;
++            self.revision += 1;
++            self.changed_at = f64::NEG_INFINITY;
++        }
++        changed
++    }
++
++    /// Show the other font library: the computer and bundled fonts, or the
++    /// whole Google Fonts list.
++    fn switch_library(&mut self, studio: &mut Studio) {
++        std::mem::swap(&mut self.rows, &mut self.google_rows);
++        if self.library == Library::Local {
++            let fonts = studio.fonts();
++            self.fonts = fonts.clone();
++            self.rows = local_rows(&self.base, &fonts, &studio.font_store.catalogue);
++        }
++        self.other = None;
++        self.active_right = false;
++        self.zoom = Default::default();
++        self.supported.clear();
++        self.checking = None;
++        self.classifying = None;
++        self.classified = false;
++        self.revision += 1;
++        self.chosen = self
++            .rows
++            .iter()
++            .position(|r| r.font.name == self.base.font)
++            .unwrap_or(0);
++        self.listed.clear();
++        self.scroll = 0.;
++        self.anchor = (self.chosen, -ROW);
++        self.changed_at = f64::NEG_INFINITY;
++    }
++
++    fn ui(&mut self, ui: &mut egui::Ui, studio: &mut Studio) -> Option<bool> {
+         let ctx = ui.ctx().clone();
+         let available = ctx.content_rect().size();
+         let width = (available.x - 60.).clamp(340., 700.);
+@@ -760,6 +968,9 @@
+         let now = ui.input(|i| i.time);
+         let first = self.previews.is_none();
+         let mut previews = self.previews.take().unwrap_or_else(|| Previews::new(&ctx));
++        if self.sync_google(studio) {
++            previews.pictures.clear();
++        }
+         let mut compare = self.other.is_some();
+         ui.horizontal(|ui| {
+             ui.label(egui::RichText::new(tr("Font Explorer")).font(theme::semibold(17.)));
+@@ -780,6 +991,19 @@
+             }
+         });
+         ui.add_space(4.);
++        if theme::segmented(
++            ui,
++            "font-library",
++            &mut self.library,
++            &[
++                (Library::Local, tr!("On this computer")),
++                (Library::Google, tr!("Google Fonts")),
++            ],
++        ) {
++            self.switch_library(studio);
++            previews.pictures.clear();
++        }
++        ui.add_space(4.);
+         let (edited, reset) = self.filters(ui, first);
+         if edited {
+             self.revision += 1;
+@@ -806,7 +1030,12 @@
+             listed = self.filtered();
+         }
+         let panes = self.panes();
+-        let shown: Vec<_> = panes.iter().flatten().map(|&i| self.key(i)).collect();
++        let shown: Vec<_> = panes
++            .iter()
++            .flatten()
++            .filter(|&&i| self.rows[i].font.have == Have::Here)
++            .map(|&i| self.key(i))
++            .collect();
+         previews.poll(&ctx, self.revision, &shown);
+         let area_h = (available.y - 242.).clamp(210., 570.);
+         let selected_h = preview_height(area_h, self.share);
+@@ -831,13 +1060,14 @@
+             pos2(top.x, top.y + selected_h),
+             pos2(top.x + width, ui.cursor().top()),
+         );
+-        self.list(ui, &mut previews, &listed, list_h, reset);
++        self.list(ui, &mut previews, &listed, list_h, reset, studio);
+         self.split(ui, between, area_h, selected_h);
+         let run = !empty && ready;
+         let shown: Vec<_> = self
+             .panes()
+             .into_iter()
+             .flatten()
++            .filter(|&i| self.rows[i].font.have == Have::Here)
+             .map(|i| self.key(i))
+             .collect();
+         let selected = shown
+@@ -918,7 +1148,7 @@
+     fn selected(
+         &mut self,
+         ui: &mut egui::Ui,
+-        studio: &Studio,
++        studio: &mut Studio,
+         previews: &Previews,
+         i: usize,
+         slot: usize,
+@@ -976,18 +1206,44 @@
+                 ..Default::default()
+             };
+             cloth_view::fill(&painter, rect, 7., rect, &view, ground);
+-            match previews.picture(key) {
+-                Some(Some(pic)) => paint_sample(&clipped, frame, pic, view.scale),
+-                Some(None) => {
++            if row.google && row.font.have != Have::Here {
++                if let Some(g) = google_fonts::find(name) {
++                    let title = if row.font.have == Have::Getting {
++                        tr!("Downloading…").to_string()
++                    } else if let Some(why) = studio.font_store.failed.get(name) {
++                        tr!("Couldn't download: {why}", why = why)
++                    } else {
++                        tr!("Click to download").to_string()
++                    };
+                     clipped.text(
+-                        frame.center(),
++                        frame.center() + vec2(0., -7.),
+                         Align2::CENTER_CENTER,
+-                        tr("Missing glyphs"),
++                        title,
+                         FontId::proportional(13.),
+                         ink,
+                     );
++                    clipped.text(
++                        frame.center() + vec2(0., 11.),
++                        Align2::CENTER_CENTER,
++                        google_details(g),
++                        FontId::proportional(11.),
++                        ink,
++                    );
++                }
++            } else {
++                match previews.picture(key) {
++                    Some(Some(pic)) => paint_sample(&clipped, frame, pic, view.scale),
++                    Some(None) => {
++                        clipped.text(
++                            frame.center(),
++                            Align2::CENTER_CENTER,
++                            tr("Missing glyphs"),
++                            FontId::proportional(13.),
++                            ink,
++                        );
++                    }
++                    None => {}
+                 }
+-                None => {}
+             }
+         }
+         if self.other.is_some() && active {
+@@ -1022,7 +1278,11 @@
+                 .max_rect(header)
+                 .layout(egui::Layout::left_to_right(Align::Center)),
+         );
+-        let multi = row.styles.iter().filter(|s| **s).count() > 1;
++        let multi = if row.google {
++            row.faces.len() > 1
++        } else {
++            row.styles.iter().filter(|s| **s).count() > 1
++        };
+         let compact = header.width() < 264.;
+         let reserved = if compact {
+             0.
+@@ -1051,14 +1311,32 @@
+         choose |= name.clicked();
+         if !compact {
+             if multi {
++                let is_google = row.google;
++                let current = if is_google {
++                    row.faces
++                        .get(row.style)
++                        .map(|face| google_style_name(*face))
++                        .unwrap_or_default()
++                } else {
++                    style_name(row.style).to_string()
++                };
++                let faces = row.faces.clone();
++                let styles = row.styles;
++                let chosen = &mut row.style;
+                 let style = egui::ComboBox::from_id_salt("style")
+-                    .selected_text(style_name(row.style))
++                    .selected_text(current)
+                     .width(98.)
+                     .truncate()
+                     .show_ui(&mut bar, |ui| {
+-                        for (s, &exists) in row.styles.iter().enumerate() {
+-                            if exists {
+-                                ui.selectable_value(&mut row.style, s, style_name(s));
++                        if is_google {
++                            for (s, face) in faces.iter().enumerate() {
++                                ui.selectable_value(chosen, s, google_style_name(*face));
++                            }
++                        } else {
++                            for (s, &exists) in styles.iter().enumerate() {
++                                if exists {
++                                    ui.selectable_value(chosen, s, style_name(s));
++                                }
+                             }
+                         }
+                     });
+@@ -1081,6 +1359,9 @@
+             }
+         }
+         let changed = old != (row.style, row.height);
++        let is_google = row.google;
++        let needs_google = is_google && row.font.have != Have::Here;
++        let google_name = row.font.name.clone();
+         zoom.buttons(ui, rect);
+         if changed {
+             self.changed_at = ui.input(|i| i.time);
+@@ -1088,6 +1369,16 @@
+         }
+         if choose || changed {
+             self.select(i);
++            if choose
++                && needs_google
++                && studio.fetch_google_font(&google_name)
++            {
++                self.rows[i].font.have = Have::Getting;
++            } else if changed && is_google {
++                // (A weight picked now may not be in the cache yet: fetch
++                // any missing faces. Already-kept files are reused.)
++                let _ = studio.font_store.fetch_google(&google_name);
++            }
+         }
+     }
+ 
+@@ -1098,6 +1389,7 @@
+         listed: &[usize],
+         height: f32,
+         reset: bool,
++        studio: &mut Studio,
+     ) {
+         let width = ui.available_width();
+         previews.visible.clear();
+@@ -1135,6 +1427,7 @@
+                 // (It would spring back from what was the end until now.)
+                 ui.spacing_mut().scroll.kinetic.rubber_band = false;
+             }
++            let mut auto_budget = 2usize.saturating_sub(studio.font_store.google_busy());
+             let out = list.show_rows(ui, ROW, listed.len().max(1), |ui, range| {
+                 if listed.is_empty() {
+                     if !self.show_incompatible
+@@ -1173,10 +1466,27 @@
+                     } else {
+                         range.start.saturating_sub(n)..range.start
+                     };
+-                    previews.ahead.extend(next.map(|k| self.key(listed[k])));
++                    previews.ahead.extend(
++                        next.filter(|&k| self.rows[listed[k]].font.have == Have::Here)
++                            .map(|k| self.key(listed[k])),
++                    );
+                 }
+                 for k in range {
+                     let i = listed[k];
++                    if auto_budget > 0 {
++                        let row = &self.rows[i];
++                        if row.google
++                            && row.font.have == Have::Download
++                            && !studio.font_store.failed.contains_key(&row.font.name)
++                        {
++                            let name = row.font.name.clone();
++                            if studio.font_store.fetch_google(&name) {
++                                self.rows[i].font.have = Have::Getting;
++                                auto_budget = auto_budget.saturating_sub(1);
++                                ui.ctx().request_repaint();
++                            }
++                        }
++                    }
+                     let (rect, _) =
+                         ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+                     // (Known by its font, not its place in the list: one that
+@@ -1227,29 +1537,59 @@
+                             font,
+                             ink,
+                         );
+-                    previews.visible.push(self.key(i));
++                    let here = row.font.have == Have::Here;
++                    if here {
++                        previews.visible.push(self.key(i));
++                    }
+                     let sample = rect
+                         .with_min_x(rect.left() + name_w)
+                         .with_max_x(rect.right() - 48.);
+-                    match previews.picture(self.key(i)) {
+-                        Some(Some(pic)) => paint_sample(&painter, sample, pic, view.scale),
+-                        Some(None) => {
+-                            painter.text(
+-                                sample.center(),
+-                                Align2::CENTER_CENTER,
+-                                tr("Missing glyphs"),
+-                                FontId::proportional(12.),
+-                                ink,
+-                            );
++                    if row.google && !here {
++                        let message = if row.font.have == Have::Getting {
++                            tr!("Downloading…").to_string()
++                        } else if let Some(g) = google_fonts::find(&row.font.name) {
++                            tr!("Download · {details}", details = google_details(g))
++                        } else {
++                            tr!("Download").to_string()
++                        };
++                        painter.text(
++                            sample.center(),
++                            Align2::CENTER_CENTER,
++                            message,
++                            FontId::proportional(12.),
++                            ink,
++                        );
++                    } else {
++                        match previews.picture(self.key(i)) {
++                            Some(Some(pic)) => paint_sample(&painter, sample, pic, view.scale),
++                            Some(None) => {
++                                painter.text(
++                                    sample.center(),
++                                    Align2::CENTER_CENTER,
++                                    tr("Missing glyphs"),
++                                    FontId::proportional(12.),
++                                    ink,
++                                );
++                            }
++                            None => {}
+                         }
+-                        None => {}
+                     }
+                     let click = pick.clicked();
+-                    if bounds.right() > name.right() {
++                    if let Some(g) = google_fonts::find(&row.font.name) {
++                        pick.on_hover_text(google_tip(g));
++                    } else if bounds.right() > name.right() {
+                         pick.on_hover_text(&row.font.name);
+                     }
+                     if click {
++                        let google_name = row.google.then(|| row.font.name.clone());
++                        let needs_download = row.google && !here;
+                         self.select(i);
++                        if needs_download
++                            && let Some(name) = google_name
++                            && studio.fetch_google_font(&name)
++                        {
++                            self.rows[i].font.have = Have::Getting;
++                        }
+                         ui.ctx().request_repaint();
+                     }
+                 }
+@@ -1265,6 +1605,77 @@
+     }
+ }
+ 
++fn google_category(category: &str) -> String {
++    match category {
++        "serif" => tr!("Serif").to_string(),
++        "sans-serif" => tr!("Sans serif").to_string(),
++        "handwriting" => tr!("Script").to_string(),
++        "display" => tr!("Display").to_string(),
++        "monospace" => tr!("Monospace").to_string(),
++        _ => category.to_string(),
++    }
++}
++
++/// What the list says about a Google family not downloaded yet: its weights
++/// and whether it has italics.
++fn google_details(g: &GoogleFont) -> String {
++    let weights = g.weights_text();
++    if g.has_italic() {
++        tr!("{weights} · Italic", weights = weights)
++    } else {
++        weights
++    }
++}
++
++/// The full details shown when a Google family's row is hovered: every
++/// weight, style, axis, subset and designer the metadata lists.
++fn google_tip(g: &GoogleFont) -> String {
++    let weights = g
++        .weights()
++        .iter()
++        .map(u16::to_string)
++        .collect::<Vec<_>>()
++        .join(", ");
++    let styles = if g.has_italic() {
++        tr!("Normal, Italic")
++    } else {
++        tr!("Normal")
++    };
++    let axes = if g.axes.is_empty() {
++        tr!("None").to_string()
++    } else {
++        g.axes
++            .iter()
++            .map(|a| format!("{} {}–{} ({})", a.tag, a.min, a.max, a.default))
++            .collect::<Vec<_>>()
++            .join(", ")
++    };
++    let subsets = g
++        .subsets
++        .iter()
++        .filter(|s| s.as_str() != "menu")
++        .cloned()
++        .collect::<Vec<_>>()
++        .join(", ");
++    let designers = g.designers.join(", ");
++    let mut tip = tr!(
++        "Category: {category}\nWeights: {weights}\nStyles: {styles}\nAxes: {axes}\nSubsets: {subsets}\nDesigners: {designers}",
++        category = google_category(&g.category),
++        weights = weights,
++        styles = styles,
++        axes = axes,
++        subsets = subsets,
++        designers = designers
++    );
++    if let Some(popularity) = g.popularity {
++        tip.push_str(&format!("\n{}: #{popularity}", tr!("Popularity")));
++    }
++    if let Some(added) = &g.date_added {
++        tip.push_str(&format!("\n{}: {added}", tr!("Added")));
++    }
++    tip
++}
++
+ fn label_color(ground: Ground) -> egui::Color32 {
+     let [r, g, b] = ground.color.map(f32::from);
+     if 0.299 * r + 0.587 * g + 0.114 * b > 145. {
+@@ -1303,6 +1714,14 @@
+     [tr("Regular"), tr("Bold"), tr("Italic"), tr("Bold Italic")][i]
+ }
+ 
++fn google_style_name(face: Face) -> String {
++    if face.italic {
++        format!("{} {}", face.weight, tr("Italic"))
++    } else {
++        face.weight.to_string()
++    }
++}
++
+ fn draw_plan(
+     studio: &Studio,
+     painter: &egui::Painter,
+@@ -1757,6 +2176,109 @@
+         assert_eq!(e.search, "Allure");
+     }
+ 
++    #[test]
++    fn font_explorer_has_the_whole_google_fonts_list_with_weights_and_categories() {
++        let mut s = Studio::with_file(None, None);
++        s.lettering.new = Some(lettering());
++        s.open_font_explorer();
++        let mut h = Harness::builder()
++            .with_size(vec2(1100., 760.))
++            .build_ui_state(|ui, s: &mut Studio| s.font_explorer_window(ui.ctx()), s);
++        h.run_steps(6);
++        h.get_by_label("Google Fonts").click();
++        h.run_steps(6);
++        let e = h.state().lettering.explorer.as_ref().unwrap();
++        assert_eq!(e.library, Library::Google);
++        assert_eq!(e.rows.len(), google_fonts::all().len());
++        let roboto = e.rows.iter().find(|r| r.font.name == "Roboto").unwrap();
++        assert!(roboto.google);
++        assert_eq!(roboto.category, Some(Category::Sans));
++        assert_eq!(roboto.styles, [true, true, true, true]);
++        assert_eq!(roboto.faces.len(), google_fonts::find("Roboto").unwrap().faces.len());
++        assert!(roboto.faces.iter().any(|f| f.weight == 500 && !f.italic));
++        assert!(roboto.faces.iter().any(|f| f.weight == 700 && f.italic));
++        assert_eq!(roboto.font.have, Have::Download);
++        assert_eq!(google_fonts::find("Roboto").unwrap().weights_text(), "100–900");
++        let e = h.state_mut().lettering.explorer.as_mut().unwrap();
++        e.search = "Roboto".into();
++        h.run_steps(4);
++        h.get_by_label("Roboto");
++        let e = h.state_mut().lettering.explorer.as_mut().unwrap();
++        e.search.clear();
++        e.category = Category::Mono;
++        h.run_steps(4);
++        assert!(h.query_by_label("Roboto").is_none());
++        h.get_by_label("On this computer").click();
++        h.run_steps(4);
++        assert_eq!(h.state().lettering.explorer.as_ref().unwrap().library, Library::Local);
++    }
++
++    #[test]
++    fn font_explorer_downloads_a_google_family_when_it_is_picked() {
++        let dir = std::env::temp_dir().join(format!("zigzag-explorer-google-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&dir);
++        let ttf = crate::fonts::tests::renamed_font("Chakra Petch");
++        let mut s = Studio::with_file(None, None);
++        s.font_store = FontStore::default();
++        s.font_store.dir = Some(dir.clone());
++        s.font_store.server = None;
++        s.font_store.get = Some(std::sync::Arc::new({
++            let ttf = ttf.clone();
++            move |url: &str| -> Result<Vec<u8>, String> {
++                if url.starts_with("https://fonts.googleapis.com/css2?") {
++                    Ok(
++                        "@font-face {\n  font-style: normal;\n  font-weight: 400;\n  src: url(https://fonts.gstatic.com/s/chakra/400.ttf) format('truetype');\n}\n@font-face {\n  font-style: normal;\n  font-weight: 700;\n  src: url(https://fonts.gstatic.com/s/chakra/700.ttf) format('truetype');\n}\n@font-face {\n  font-style: italic;\n  font-weight: 400;\n  src: url(https://fonts.gstatic.com/s/chakra/400i.ttf) format('truetype');\n}\n@font-face {\n  font-style: italic;\n  font-weight: 700;\n  src: url(https://fonts.gstatic.com/s/chakra/700i.ttf) format('truetype');\n}\n"
++                            .as_bytes()
++                            .to_vec(),
++                    )
++                } else {
++                    Ok(ttf.clone())
++                }
++            }
++        }));
++        s.lettering.new = Some(lettering());
++        s.open_font_explorer();
++        let mut h = Harness::builder()
++            .with_size(vec2(1100., 760.))
++            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
++        h.run_steps(6);
++        h.get_by_label("Google Fonts").click();
++        h.run_steps(4);
++        {
++            let e = h.state_mut().lettering.explorer.as_mut().unwrap();
++            e.search = "Chakra Petch".into();
++        }
++        h.run_steps(4);
++        h.get_by_label("Chakra Petch").click();
++        let mut ready = false;
++        for _ in 0..300 {
++            h.run_steps(2);
++            let here = h
++                .state()
++                .lettering
++                .explorer
++                .as_ref()
++                .unwrap()
++                .rows
++                .iter()
++                .any(|r| r.font.name == "Chakra Petch" && r.font.have == Have::Here);
++            if here && !h.state().font_store.busy() {
++                ready = true;
++                break;
++            }
++            std::thread::sleep(std::time::Duration::from_millis(5));
++        }
++        assert!(ready, "the Google family arrived");
++        assert!(
++            dir.join("google/chakra-petch/400.ttf").is_file(),
++            "the downloaded file is kept"
++        );
++        h.get_by_label("Use Font").click();
++        h.run_steps(4);
++        assert_eq!(h.state().lettering.new.as_ref().unwrap().font, "Chakra Petch");
++        let _ = std::fs::remove_dir_all(&dir);
++    }
++
+     fn lettering() -> TextSpec {
+         TextSpec {
+             text: "Hello".into(),

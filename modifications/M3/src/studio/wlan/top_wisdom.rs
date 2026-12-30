@@ -78,6 +78,13 @@ struct Conflict {
     focus: bool,
 }
 
+/// A file waiting to be uploaded. `name` is the name to show on the printer;
+/// `None` uses the local file name, as an Upload Design or picked file does.
+struct Queued {
+    path: PathBuf,
+    name: Option<String>,
+}
+
 enum Action {
     UploadDesign,
 }
@@ -126,7 +133,7 @@ pub(crate) struct Panel {
     connecting: Option<String>,
     refreshing: bool,
     upload: Option<Uploading>,
-    queue: VecDeque<PathBuf>,
+    queue: VecDeque<Queued>,
     conflict: Option<Conflict>,
     notice: Option<Notice>,
     save_prompt: bool,
@@ -224,7 +231,7 @@ impl Panel {
 
     fn transfer_busy(&self) -> bool {
         self.upload.is_some()
-            || !self.queue.is_empty()
+            || (!self.queue.is_empty() && self.selected.is_some())
             || self.conflict.is_some()
             || self.save_prompt
     }
@@ -356,19 +363,37 @@ impl Panel {
     /// Queue files to upload. Each is checked against the
     /// printer's listing (and its name rules) before it is sent.
     pub(crate) fn upload_files(&mut self, paths: Vec<PathBuf>) {
-        if paths.is_empty() {
-            return;
-        }
-        if self.selected.is_none() {
-            self.notice = Some(Notice::error(tr("Connect to a printer before uploading the design.")));
-            return;
-        }
-        if self.conflict.is_some() {
+        let items = paths
+            .into_iter()
+            .map(|path| Queued { path, name: None })
+            .collect();
+        self.queue_uploads(items);
+    }
+
+    /// Queue files with names chosen for the printer. Split Large Design
+    /// uses short DST names such as `R1C1.dst`, while the files on disk keep
+    /// their longer names. An already connected printer starts at once; an
+    /// unconnected one waits until the page connects to a printer.
+    pub(crate) fn upload_files_as(&mut self, files: Vec<(PathBuf, String)>) {
+        let items = files
+            .into_iter()
+            .map(|(path, name)| Queued {
+                path,
+                name: Some(name),
+            })
+            .collect();
+        self.queue_uploads(items);
+    }
+
+    fn queue_uploads(&mut self, items: Vec<Queued>) {
+        if items.is_empty() || self.conflict.is_some() {
             return;
         }
         self.notice = None;
-        self.queue.extend(paths);
-        self.advance_uploads();
+        self.queue.extend(items);
+        if self.selected.is_some() {
+            self.advance_uploads();
+        }
     }
 
     fn advance_uploads(&mut self) {
@@ -376,19 +401,25 @@ impl Panel {
             return;
         }
         if self.selected.is_none() {
-            self.queue.clear();
             return;
         }
-        while let Some(path) = self.queue.pop_front() {
-            let Some(original) = path
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-            else {
-                self.notice = Some(Notice::error(tr!(
-                    "Couldn't read the name of {path}",
-                    path = path.display().to_string()
-                )));
-                continue;
+        while let Some(item) = self.queue.pop_front() {
+            let original = match item.name {
+                Some(name) => name,
+                None => {
+                    let Some(name) = item
+                        .path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                    else {
+                        self.notice = Some(Notice::error(tr!(
+                            "Couldn't read the name of {path}",
+                            path = item.path.display().to_string()
+                        )));
+                        continue;
+                    };
+                    name
+                }
             };
             let target = protocol::canonical_name(&original);
             let taken: Vec<String> = self.files.iter().map(|file| file.name.clone()).collect();
@@ -402,7 +433,7 @@ impl Panel {
                     ConflictKind::BadName(issue.unwrap_or(NameIssue::Characters))
                 };
                 self.conflict = Some(Conflict {
-                    path,
+                    path: item.path,
                     original,
                     target: suggested,
                     kind,
@@ -411,7 +442,7 @@ impl Panel {
                 });
                 return;
             }
-            self.start_upload(path, target, false);
+            self.start_upload(item.path, target, false);
             return;
         }
     }
@@ -504,6 +535,7 @@ impl Panel {
                     self.status = Some(status);
                     self.files = files;
                     self.notice = None;
+                    self.advance_uploads();
                 }
                 Event::ConnectFailed { host, error } => {
                     if self.connecting.as_deref() == Some(host.as_str()) {
@@ -561,10 +593,9 @@ impl Panel {
                     self.files = files;
                     let taken: Vec<String> =
                         self.files.iter().map(|file| file.name.clone()).collect();
-                    let original = path
-                        .file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| target.clone());
+                    // The name that clashed is the printer name that was sent,
+                    // not the local file name (split tiles have longer names).
+                    let original = target.clone();
                     let suggested = protocol::suggest_name(&target, &taken);
                     self.conflict = Some(Conflict {
                         path,
@@ -780,6 +811,11 @@ impl Panel {
                     tr!("{n} more files waiting", n = self.queue.len()),
                 );
             }
+        } else if !self.queue.is_empty() {
+            caption(
+                ui,
+                tr!("{n} more files waiting", n = self.queue.len()),
+            );
         }
 
         if do_search {
@@ -936,6 +972,18 @@ impl Studio {
         self.wlan.shown_page = crate::wlan::Page::TopWisdom;
         self.wlan.slide = None;
         self.wlan.top_wisdom.on_open(ctx);
+    }
+
+    /// Queue files from another window, such as Split Large Design, and open
+    /// Top Wisdom Connect. Queueing before opening lets an already selected
+    /// printer start at once; a new search starts and uploads when it connects.
+    pub(crate) fn top_wisdom_upload_files(
+        &mut self,
+        files: Vec<(PathBuf, String)>,
+        ctx: &egui::Context,
+    ) {
+        self.wlan.top_wisdom.upload_files_as(files);
+        self.open_top_wisdom_connect(ctx);
     }
 
     pub(crate) fn top_wisdom_panel(&mut self, ui: &mut egui::Ui) {
@@ -1238,6 +1286,130 @@ mod tests {
         let _ = std::fs::remove_dir_all(std::env::temp_dir().join("zigzag-top-wisdom"));
     }
 
+    fn serve_listing(
+        listener: &TcpListener,
+        deadline: Instant,
+        files: &[(String, u16, u32)],
+    ) {
+        let mut stream = accept_upload(listener, deadline);
+        let (header, _) = read_frame(&mut stream);
+        assert_eq!(u16::from_be_bytes([header[0], header[1]]), 2);
+        write_status(&mut stream, files.len() as u16);
+        let (header, _) = read_frame(&mut stream);
+        assert_eq!(u16::from_be_bytes([header[0], header[1]]), 12);
+        let (header, _) = read_frame(&mut stream);
+        assert_eq!(u16::from_be_bytes([header[0], header[1]]), 8);
+        let rows: Vec<(&str, u16, u32)> = files
+            .iter()
+            .map(|(name, id, size)| (name.as_str(), *id, *size))
+            .collect();
+        write_listing(&mut stream, &rows);
+        let (header, _) = read_frame(&mut stream);
+        assert_eq!(u16::from_be_bytes([header[0], header[1]]), 5);
+    }
+
+    fn receive_listing_upload(
+        listener: &TcpListener,
+        deadline: Instant,
+        name: &str,
+        data: &[u8],
+    ) {
+        let dot = name.rfind('.').unwrap();
+        let (base, ext) = (&name[..dot], &name[dot + 1..]);
+        let mut got = Vec::new();
+        loop {
+            let mut stream = accept_upload(listener, deadline);
+            let (header, payload) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 0);
+            assert_eq!(&header[13..13 + base.len()], base.as_bytes());
+            assert_eq!(&header[21..24], ext.as_bytes());
+            got.extend_from_slice(&payload);
+            write_ack(&mut stream, &header);
+            let last = header[12] & 1 != 0;
+            drop(stream);
+            if last {
+                break;
+            }
+        }
+        assert_eq!(got, data);
+    }
+
+    fn folder_mock_server() -> (u16, std::thread::JoinHandle<Vec<String>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        listener.set_nonblocking(true).unwrap();
+        let handle = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            let mut listing: Vec<(String, u16, u32)> = Vec::new();
+            serve_listing(&listener, deadline, &listing);
+            let mut seen = Vec::new();
+            for (name, data) in [
+                ("R1C1.dst", b"first".as_slice()),
+                ("R1C2.dst", b"second".as_slice()),
+            ] {
+                if !seen.is_empty() {
+                    // Each upload reads the listing again before sending.
+                    serve_listing(&listener, deadline, &listing);
+                }
+                receive_listing_upload(&listener, deadline, name, data);
+                listing.push((name.to_string(), listing.len() as u16, data.len() as u32));
+                seen.push(name.to_string());
+                serve_listing(&listener, deadline, &listing);
+            }
+            seen
+        });
+        (port, handle)
+    }
+
+    #[test]
+    fn a_folder_of_split_tiles_uploads_with_short_printer_names() {
+        let root = std::env::temp_dir().join(format!(
+            "top-wisdom-folder-{}-folder",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let folder = root.join("folder").join("xxx");
+        std::fs::create_dir_all(&folder).unwrap();
+        let first = folder.join("Rose_row1_col1.dst");
+        let second = folder.join("Rose_row1_col2.dst");
+        std::fs::write(&first, b"first").unwrap();
+        std::fs::write(&second, b"second").unwrap();
+
+        let (port, server) = folder_mock_server();
+        let mut panel = Panel::default();
+        // Queue the folder before a printer is connected; it must not block
+        // the search and must start once the printer connects.
+        panel.upload_files_as(vec![
+            (first.clone(), "R1C1.dst".to_string()),
+            (second.clone(), "R1C2.dst".to_string()),
+        ]);
+        assert!(panel.upload.is_none());
+        assert_eq!(panel.queue.len(), 2);
+        assert!(!panel.transfer_busy(), "waiting files must not block connecting");
+        panel.port = port;
+        panel.selected = Some("127.0.0.1".to_string());
+        panel.status = Some(PrinterStatus { file_count: 0, code: 1, info1: 0, info2: 0 });
+        panel.advance_uploads();
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            panel.poll(&egui::Context::default());
+            if panel.upload.is_none()
+                && panel.conflict.is_none()
+                && panel.queue.is_empty()
+                && panel.files.len() == 2
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the folder upload did not finish");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(server.join().unwrap(), vec!["R1C1.dst", "R1C2.dst"]);
+        let names: Vec<&str> = panel.files.iter().map(|file| file.name.as_str()).collect();
+        assert_eq!(names, vec!["R1C1.dst", "R1C2.dst"]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn save_prompt_saves_the_open_design_then_uploads_it() {
         use egui_kittest::kittest::Queryable;
@@ -1327,22 +1499,25 @@ mod tests {
 
     #[test]
     fn a_conflict_found_by_the_printer_reopens_the_rename_warning() {
-        let path = temp_file("race", "design.dst");
+        // Split tiles keep long local names and go to the printer with short
+        // ones; Override must replace the short printer name, not the local name.
+        let path = temp_file("race", "Rose_row1_col1.dst");
         let mut panel = Panel::default();
         panel.selected = Some("127.0.0.1".to_string());
-        panel.upload = Some(Uploading { name: "design.dst".into(), sent: 0, total: 6 });
+        panel.upload = Some(Uploading { name: "R1C1.dst".into(), sent: 0, total: 6 });
         panel.tx.send(Event::UploadConflict {
             path: path.clone(),
-            target: "design.dst".into(),
+            target: "R1C1.dst".into(),
             status: PrinterStatus { file_count: 1, code: 8, info1: 0, info2: 0 },
-            files: vec![remote("design.dst", 4)],
+            files: vec![remote("R1C1.dst", 4)],
         }).unwrap();
         panel.poll(&egui::Context::default());
         assert!(panel.upload.is_none());
-        assert_eq!(panel.files, vec![remote("design.dst", 4)]);
+        assert_eq!(panel.files, vec![remote("R1C1.dst", 4)]);
         let prompt = panel.conflict.as_ref().expect("conflict warning");
         assert!(matches!(prompt.kind, ConflictKind::Exists));
-        assert_eq!(prompt.target, "design-2.dst");
+        assert_eq!(prompt.original, "R1C1.dst");
+        assert_eq!(prompt.target, "R1C1-2.dst");
         assert_eq!(prompt.path, path);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
