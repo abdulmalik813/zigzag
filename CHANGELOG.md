@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.38 — 2026-12-30
+
+- **Split Large Design** machine tiles (PES, DST, EXP, JEF, VP3, PEC) now
+  carry single removable 2 mm alignment stitches: one at each tile's own
+  top-left corner and one at the top-left corner of each right or below
+  neighbour that has stitches. Each starts at that corner and runs into the
+  tile, is sewn first in the first thread color and is trimmed before the
+  design. A mark is left out if the tile is too small to hold it.
+- Tool cursors change only over the canvas: the Type, Hand, Space pan, note
+  annotation and custom tool cursors no longer replace the pointer over the
+  panels or other parts of the window.
+
 ## 0.1.37 — 2026-12-30
 
 - **Split Large Design** defaults to a 1 mm overlap and offers **PDF**: each
