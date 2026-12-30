@@ -9764,6 +9764,9 @@ The lettering fonts that come with ZigZag (in its `fonts` folder), under
 the licenses below. Fonts downloaded later from zigzag.diy aren't part of
 the app; each comes under its own license, listed in the catalogue.
 
+On Linux, ZigZag's interface is drawn in Inter, which is built into the
+program.
+
 ---
 
 ## OFL-1.1: Bebas Neue, Cookie, Dancing Script, Fredoka, Oswald, Righteous, Sacramento, Staatliches, EMS Allure, EMS Readability, EMS Tech, Relief SingleLine
@@ -10226,6 +10229,7 @@ USE RESTRICTION:
             the coordinate values as ASCII numbers.
 ```
 
+---
 
 ## OFL-1.1: Inter
 
@@ -10324,4 +10328,5 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-<!-- Cargo.lock: b756aa661da7281938cef649e95c63af5c5be8b90890bd3bdefeb04d1a19087c -->
+
+<!-- Cargo.lock: 067363a317c72038ae1143eed151150ed1ab975c0995288d1f282f6be32e29c7 -->
