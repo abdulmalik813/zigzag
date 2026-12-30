@@ -9242,6 +9242,22 @@ msgstr "此文字使用 {font}，ZigZag 无法下载它（{why}）。在 {font} 
 msgid "Try Again"
 msgstr "重试"
 
+#: src/studio/freebuff.rs
+msgid "Couldn't set up Freebuff: {error}"
+msgstr "Couldn't set up Freebuff: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+msgstr "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+
+#: src/studio/freebuff.rs
+msgid "Couldn't open a terminal: {error}"
+msgstr "Couldn't open a terminal: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is open in a terminal."
+msgstr "Freebuff is open in a terminal."
+
 #: src/studio/history.rs
 msgid "The agent is working: open an earlier chat once it's done."
 msgstr "智能体正在工作：等它完成后再打开早先的对话。"
@@ -10389,6 +10405,22 @@ msgid "Claude Desktop and other stdio clients"
 msgstr "Claude Desktop 和其他 stdio 客户端"
 
 #: src/studio/mcp_chip.rs
+msgid "Open {agent}"
+msgstr "Open {agent}"
+
+#: src/studio/mcp_chip.rs
+msgid "Open {agent} in a terminal, connected to this design"
+msgstr "Open {agent} in a terminal, connected to this design"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy .agents/mcp.json"
+msgstr "Copy .agents/mcp.json"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy: {text}"
+msgstr "拷贝：{text}"
+
+#: src/studio/mcp_chip.rs
 msgid "Clients"
 msgstr "客户端"
 
@@ -10441,10 +10473,6 @@ msgstr "日志已在“设置 › 智能体”中关闭。"
 #: src/studio/mcp_chip.rs
 msgid "Tools ({n})"
 msgstr "工具（{n}）"
-
-#: src/studio/mcp_chip.rs
-msgid "Copy: {text}"
-msgstr "拷贝：{text}"
 
 #: src/studio/native_menu.rs
 msgid "Services"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.36 — 2026-12-30
+
+- **Freebuff CLI:** the **MCP** status panel now has **Open Freebuff** and
+  **Copy .agents/mcp.json** under Connect. **Open Freebuff** writes
+  `.agents/mcp.json` and `AGENTS.md` in a Freebuff workspace folder and opens
+  Freebuff's CLI there with `--trust-agents`, so its MCP tool calls change the
+  design open in ZigZag. Install Freebuff first (`npm install -g freebuff`).
+  Freebuff runs in its own terminal because its CLI has no print or headless
+  mode.
+
 ## 0.1.35 — 2026-12-30
 
 - **Split Large Design** gains **Upload to Printer**: it exports DST tiles and

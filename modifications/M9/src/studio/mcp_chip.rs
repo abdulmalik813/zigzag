@@ -1,0 +1,661 @@
+//! The MCP chip at the right of the status bar, next to the Skitch's: whether
+//! agents can reach the studio, and (on click) everything about it — the
+//! address, how to connect each kind of client, who has connected, the
+//! recent tool calls and the tools on offer.
+
+use crate::app::Studio;
+use crate::theme::{caption, pal_ui, section_break, space};
+use eframe::egui::{self, Pos2, Sense, Vec2};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+use zigzag::{i18n::tr, tr, trn};
+
+/// How many recent calls the popover keeps.
+const KEEP: usize = 40;
+/// How long after a request the chip shows as busy.
+const BUSY: Duration = Duration::from_millis(1500);
+
+/// One tool call, as the UI thread answered it.
+#[derive(Clone, Debug)]
+pub struct CallRecord {
+    pub name: String,
+    pub at: Instant,
+    pub ms: f64,
+    /// The error text, when the call failed.
+    pub error: Option<String>,
+    /// What it was called with, in a line (the log has it whole).
+    pub args: String,
+}
+
+#[derive(Default)]
+pub struct McpUi {
+    /// Newest last.
+    pub calls: VecDeque<CallRecord>,
+    pub total: u64,
+    pub errors: u64,
+    /// The port asked for (None: started with `--no-mcp`).
+    pub port: Option<u16>,
+    /// The port is the one in Settings, not one this launch was given.
+    pub from_settings: bool,
+    /// Why the server didn't start.
+    pub start_error: Option<String>,
+    /// Result of the last click on Open Freebuff: (message, is_error).
+    pub freebuff_note: Option<(String, bool)>,
+    /// Where Freebuff's workspace goes. Tests set this.
+    #[cfg(test)]
+    pub freebuff_dir: Option<PathBuf>,
+    /// (name, description) of each tool, read once.
+    tools: Option<Vec<(String, String)>>,
+}
+
+impl McpUi {
+    fn freebuff_dir(&self) -> Option<PathBuf> {
+        #[cfg(test)]
+        {
+            self.freebuff_dir.clone()
+        }
+        #[cfg(not(test))]
+        {
+            None
+        }
+    }
+
+    pub fn note(
+        &mut self,
+        name: &str,
+        args: &serde_json::Value,
+        at: Instant,
+        result: &crate::mcp::ToolResult,
+    ) {
+        let mut said = args.to_string();
+        if said.len() > 300 {
+            let mut end = 300;
+            while !said.is_char_boundary(end) {
+                end -= 1;
+            }
+            said.truncate(end);
+            said.push('…');
+        }
+        let error = result.is_error.then(|| {
+            result
+                .content
+                .iter()
+                .find_map(|c| match c {
+                    crate::mcp::Content::Text(t) => Some(t.clone()),
+                    _ => None,
+                })
+                .unwrap_or_default()
+        });
+        self.total += 1;
+        self.errors += u64::from(error.is_some());
+        self.calls.push_back(CallRecord {
+            name: name.to_string(),
+            at,
+            ms: at.elapsed().as_secs_f64() * 1000.0,
+            error,
+            args: said,
+        });
+        while self.calls.len() > KEEP {
+            self.calls.pop_front();
+        }
+    }
+
+    fn tools(&mut self) -> &[(String, String)] {
+        self.tools.get_or_insert_with(|| {
+            crate::tools::cached_tool_specs()
+                .as_array()
+                .map(|v| {
+                    v.iter()
+                        .map(|t| {
+                            let s = |k: &str| t[k].as_str().unwrap_or("").to_string();
+                            (s("name"), s("description"))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        })
+    }
+}
+
+/// "just now", "12 s ago", "3 min ago", "2 h ago".
+pub fn ago_secs(s: u64) -> String {
+    match s {
+        0..=1 => tr("just now").into(),
+        2..=59 => tr!("{s} s ago", s = s),
+        60..=3599 => tr!("{min} min ago", min = s / 60),
+        _ => tr!("{h} h ago", h = s / 3600),
+    }
+}
+
+/// "just now", "12 s ago", "3 min ago", "2 h ago".
+pub fn ago(t: Instant) -> String {
+    ago_secs(t.elapsed().as_secs())
+}
+
+/// The `zigzag-mcp` bridge beside this app (in the .app bundle, or the
+/// build folder), if there is one.
+fn bridge_path() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let p = exe.with_file_name(if cfg!(windows) {
+        "zigzag-mcp.exe"
+    } else {
+        "zigzag-mcp"
+    });
+    p.exists().then_some(p)
+}
+
+/// What the chip shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum State {
+    /// Started with `--no-mcp`.
+    Off,
+    /// Couldn't start (the port is taken…).
+    Failed,
+    /// Serving; nobody has connected yet.
+    Waiting,
+    /// A client has connected.
+    Connected,
+    /// A request just came in.
+    Busy,
+}
+
+impl Studio {
+    pub(crate) fn mcp_state(&self) -> State {
+        let recent_call = self
+            .mcp_ui
+            .calls
+            .back()
+            .is_some_and(|c| c.at.elapsed() < BUSY);
+        // (An agent elsewhere counts too: its calls come in the same way.)
+        if self.remote_connected() {
+            return if recent_call { State::Busy } else { State::Connected };
+        }
+        let Some(server) = &self.mcp else {
+            return if self.mcp_ui.start_error.is_some() {
+                State::Failed
+            } else {
+                State::Off
+            };
+        };
+        let a = server
+            .activity
+            .lock()
+            .map(|a| a.clone())
+            .unwrap_or_default();
+        if recent_call || a.last_request.is_some_and(|t| t.elapsed() < BUSY) {
+            State::Busy
+        } else if !a.clients.is_empty() {
+            State::Connected
+        } else {
+            State::Waiting
+        }
+    }
+
+    /// The chip, and its popover.
+    pub fn mcp_chip(&mut self, ui: &mut egui::Ui) {
+        let p = pal_ui(ui);
+        let state = self.mcp_state();
+        let tip = match state {
+            State::Off => tr("MCP server off"),
+            State::Failed => tr("The MCP server couldn't start"),
+            State::Waiting => tr("MCP server running — no agents yet"),
+            State::Connected => tr("An agent is connected over MCP"),
+            State::Busy => tr("An agent is working over MCP"),
+        };
+        let connected = matches!(state, State::Connected | State::Busy);
+        // Same grays as the machine chip; green, with a dot, once an agent is on.
+        let ink = match state {
+            State::Failed => p.error,
+            State::Off => p.tertiary,
+            State::Waiting => p.secondary,
+            State::Connected | State::Busy => crate::sew::GOOD,
+        };
+        let w = 26.0 + if connected { 8.0 } else { 0.0 };
+        let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("MCP status")));
+        let popup_id = egui::Id::unique("mcp-popover");
+        let open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+        if resp.hovered() || open {
+            ui.painter().rect_filled(r, 5.0, p.hover);
+        }
+        let icon_r = egui::Rect::from_center_size(
+            Pos2::new(r.left() + 13.0, r.center().y),
+            Vec2::splat(crate::theme::STATUS_ICON),
+        );
+        crate::icons::paint(ui.painter(), icon_r, crate::icons::Icon::Mcp, ink);
+        if connected {
+            let c = Pos2::new(r.left() + 27.0, r.center().y);
+            if state == State::Busy {
+                // A soft ring breathing around the dot while calls come in.
+                let t = ui.input(|i| i.time) as f32;
+                let k = 0.5 + 0.5 * (t * 5.0).sin();
+                ui.painter().circle_filled(
+                    c,
+                    3.0 + 2.0 * k,
+                    crate::sew::GOOD.gamma_multiply(0.25 * (1.0 - k) + 0.1),
+                );
+                ui.ctx().request_repaint_after(Duration::from_millis(33));
+            }
+            ui.painter().circle_filled(c, 3.0, crate::sew::GOOD);
+        }
+        if state == State::Busy {
+            // Comes back from busy without anyone touching the window.
+            // (Only then: a request arriving wakes the window itself, and
+            // a timer the rest of the time would keep an idle app drawing.)
+            ui.ctx().request_repaint_after(Duration::from_millis(500));
+        }
+        let resp = resp.on_hover_text(tip);
+        egui::Popup::from_toggle_button_response(&resp)
+            .id(popup_id)
+            .align(egui::RectAlign::TOP_END)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .width(360.0)
+            .show(|ui| {
+                ui.set_width(360.0);
+                // Times in it count up.
+                ui.ctx().request_repaint_after(Duration::from_secs(1));
+                self.mcp_body(ui, state);
+            });
+    }
+
+    fn mcp_body(&mut self, ui: &mut egui::Ui, state: State) {
+        let p = pal_ui(ui);
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(tr("MCP Server")).strong().size(13.0));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (text, color) = match state {
+                    State::Off => (tr("Off"), p.secondary),
+                    State::Failed => (tr("Not running"), p.error),
+                    State::Waiting => (tr("Running"), p.secondary),
+                    State::Connected => (tr("Connected"), crate::sew::GOOD),
+                    State::Busy => (tr("Working"), p.accent),
+                };
+                ui.label(egui::RichText::new(text).size(11.5).color(color));
+            });
+        });
+        ui.add_space(space::XS);
+        self.remote_section(ui);
+        let Some(server) = &self.mcp else {
+            match &self.mcp_ui.start_error {
+                Some(e) => {
+                    let port = self.mcp_ui.port.unwrap_or(crate::mcp::DEFAULT_PORT);
+                    ui.label(
+                        egui::RichText::new(tr!("Couldn't start on port {port}: {error}", port = port, error = e))
+                            .size(12.0)
+                            .color(p.error),
+                    );
+                    caption(
+                        ui,
+                        tr("Another copy of the studio may be using the port. Quit it, or start \
+                         this one with --mcp-port and another number."),
+                    );
+                }
+                None => {
+                    ui.label(egui::RichText::new(tr("The MCP server is off.")).size(12.0));
+                    caption(
+                        ui,
+                        tr("The studio was started with --no-mcp. Start it without that to let \
+                         agents work on the canvas."),
+                    );
+                }
+            }
+            ui.add_space(space::S);
+            caption(
+                ui,
+                tr("Agents can still work headless, on a document no one sees: \
+                 zigzag-studio --mcp-stdio."),
+            );
+            return;
+        };
+        let url = format!("http://{}/mcp", server.addr);
+        let port = server.addr.port();
+        let activity = server
+            .activity
+            .lock()
+            .map(|a| a.clone())
+            .unwrap_or_default();
+
+        copy_row(ui, tr("Address"), &url);
+        caption(
+            ui,
+            tr("Streamable HTTP, on this Mac only. Agents edit the tab in front; every call \
+             is one undo step."),
+        );
+
+        section_break(ui);
+        ui.label(egui::RichText::new(tr("Connect")).strong().size(12.0));
+        ui.add_space(space::XS);
+        let claude = format!("claude mcp add --transport http zigzag {url}");
+        // (A product's name: not translated.)
+        copy_block(ui, crate::agent::AgentKind::Claude.name(), &claude);
+        ui.add_space(space::S);
+        let bridge = bridge_path()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "/path/to/zigzag-mcp".into());
+        let mut entry = serde_json::json!({ "command": bridge });
+        if port != crate::mcp::DEFAULT_PORT {
+            entry["args"] = serde_json::json!(["--port", port.to_string()]);
+        }
+        let desktop = serde_json::json!({ "mcpServers": { "zigzag": entry } }).to_string();
+        copy_block(ui, tr("Claude Desktop and other stdio clients"), &desktop);
+        ui.add_space(space::S);
+        let config = crate::freebuff::config_json(&url);
+        ui.horizontal(|ui| {
+            let open_label = tr!("Open {agent}", agent = crate::freebuff::NAME);
+            if crate::dialog::primary(ui, &open_label, true)
+                .on_hover_text(format!(
+                    "{}\n{}",
+                    tr!(
+                        "Open {agent} in a terminal, connected to this design",
+                        agent = crate::freebuff::NAME
+                    ),
+                    crate::freebuff::INSTALL
+                ))
+                .clicked()
+            {
+                let note = crate::freebuff::open(&url, self.mcp_ui.freebuff_dir());
+                self.mcp_ui.freebuff_note = Some(note);
+            }
+            if ui
+                .small_button(tr("Copy .agents/mcp.json"))
+                .on_hover_text(tr!("Copy: {text}", text = config))
+                .clicked()
+            {
+                ui.ctx().copy_text(config.clone());
+            }
+        });
+        if let Some((note, failed)) = &self.mcp_ui.freebuff_note {
+            ui.add_space(space::XS);
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(note)
+                        .size(11.5)
+                        .color(if *failed { p.error } else { p.secondary }),
+                )
+                .wrap(),
+            );
+        }
+
+        section_break(ui);
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(tr("Clients")).strong().size(12.0));
+            if let Some(t) = activity.last_request {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    caption(ui, tr!("last heard {ago}", ago = ago(t)));
+                });
+            }
+        });
+        ui.add_space(space::XS);
+        if activity.clients.is_empty() {
+            caption(ui, tr("No agent has connected since the studio opened."));
+        }
+        for c in activity.clients.iter().rev() {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(&c.name).size(12.0));
+                if !c.version.is_empty() {
+                    ui.label(
+                        egui::RichText::new(&c.version)
+                            .size(11.0)
+                            .color(p.secondary),
+                    );
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    caption(ui, ago(c.at)).on_hover_text(tr!(
+                        "Connected (initialize) {ago}. Protocol {protocol}.",
+                        ago = ago(c.at),
+                        protocol = if c.protocol.is_empty() {
+                            "?"
+                        } else {
+                            &c.protocol
+                        }
+                    ));
+                });
+            });
+        }
+
+        section_break(ui);
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(tr("Activity")).strong().size(12.0));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let calls = self.mcp_ui.total;
+                let mut s = format!(
+                    "{} · {}",
+                    trn!("{n} call", "{n} calls", n = calls),
+                    trn!("{n} request", "{n} requests", n = activity.requests)
+                );
+                if self.mcp_ui.errors > 0 {
+                    s = format!("{s} · {}", tr!("{n} failed", n = self.mcp_ui.errors));
+                }
+                caption(ui, s);
+            });
+        });
+        ui.add_space(space::XS);
+        if self.mcp_ui.calls.is_empty() {
+            caption(ui, tr("No tool calls yet."));
+        }
+        for c in self.mcp_ui.calls.iter().rev().take(8) {
+            ui.horizontal(|ui| {
+                let color = if c.error.is_some() { p.error } else { p.text };
+                let name = ui.label(
+                    egui::RichText::new(&c.name)
+                        .size(11.5)
+                        .monospace()
+                        .color(color),
+                );
+                // What it was called with, and what went wrong if it did.
+                name.on_hover_text(match &c.error {
+                    Some(e) => format!("{}\n{e}", c.args),
+                    None => c.args.clone(),
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    caption(ui, ago(c.at));
+                    caption(ui, tr!("{ms} ms", ms = format!("{:.0}", c.ms)));
+                });
+            });
+        }
+
+        // Every call there's been, with what it asked and was told.
+        ui.add_space(space::XS);
+        ui.horizontal(|ui| {
+            let file = self.agent_log.file().map(std::path::Path::to_path_buf);
+            if ui
+                .add_enabled(file.is_some(), egui::Button::new(tr("Show Log")).small())
+                .on_hover_text(tr("Every tool call agents have made: when, which tool, what it was asked and what it answered. Kept on this computer."))
+                .on_disabled_hover_text(if self.prefs.agent_log {
+                    tr("Nothing has been logged yet.")
+                } else {
+                    tr("The log is turned off, in Settings › Agent.")
+                })
+                .clicked()
+                && let Some(file) = file
+            {
+                crate::agent_log::open_text(&file);
+            }
+        });
+
+        section_break(ui);
+        let tools = self.mcp_ui.tools().to_vec();
+        let open = self.prefs.fold_open("mcp-tools", false);
+        if crate::theme::fold_header(ui, &tr!("Tools ({n})", n = tools.len()), open).clicked() {
+            self.prefs.set_fold("mcp-tools", !open);
+        }
+        if open {
+            egui::ScrollArea::vertical()
+                .max_height(180.0)
+                .show(ui, |ui| {
+                    for (name, about) in &tools {
+                        ui.label(egui::RichText::new(name).size(11.5).monospace())
+                            .on_hover_text(about);
+                    }
+                });
+        }
+    }
+}
+
+/// A label, a value in monospace, and a Copy button.
+fn copy_row(ui: &mut egui::Ui, label: &str, value: &str) {
+    ui.horizontal(|ui| {
+        caption(ui, label);
+        ui.label(egui::RichText::new(value).size(12.0).monospace());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.small_button(tr("Copy")).clicked() {
+                ui.ctx().copy_text(value.to_string());
+            }
+        });
+    });
+}
+
+/// A caption over a wrapped monospace block, with a Copy button.
+pub(crate) fn copy_block(ui: &mut egui::Ui, label: &str, text: &str) {
+    let p = pal_ui(ui);
+    ui.horizontal(|ui| {
+        caption(ui, label);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui
+                .small_button(tr("Copy"))
+                .on_hover_text(tr!("Copy: {text}", text = text))
+                .clicked()
+            {
+                ui.ctx().copy_text(text.to_string());
+            }
+        });
+    });
+    egui::Frame::new()
+        .fill(p.control)
+        .stroke(egui::Stroke::new(1.0, p.control_border))
+        .corner_radius(5.0)
+        .inner_margin(egui::Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.add(egui::Label::new(egui::RichText::new(text).size(11.0).monospace()).wrap());
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::Vec2;
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
+    use serde_json::json;
+
+    #[test]
+    fn clients_are_noted_once_each() {
+        let mut a = crate::mcp::Activity::default();
+        let hello = |name: &str, v: &str| {
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                    "params": { "protocolVersion": "2025-06-18",
+                                "clientInfo": { "name": name, "version": v } } })
+        };
+        a.note_for_test(&hello("claude-code", "2.1.0"));
+        a.note_for_test(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }));
+        a.note_for_test(&hello("claude-code", "2.1.0"));
+        a.note_for_test(&hello("codex", "0.9"));
+        assert_eq!(a.requests, 4);
+        let names: Vec<&str> = a.clients.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, ["claude-code", "codex"]);
+        assert_eq!(a.clients[0].protocol, "2025-06-18");
+    }
+
+    #[test]
+    fn the_chip_says_how_to_connect_and_what_agents_did() {
+        let mut s = Studio::with_file(None, None);
+        let server =
+            crate::mcp::start(0, crate::tools::tool_specs(), String::new(), || {}).expect("a port");
+        let url = format!("http://{}/mcp", server.addr);
+        s.mcp = Some(server);
+        let at = Instant::now();
+        let r = s.run_mcp_call("get_design", &json!({}));
+        s.mcp_ui.note("get_design", &json!({}), at, &r);
+        let bad = crate::mcp::ToolResult::error("no such object");
+        s.mcp_ui.note(
+            "set_object",
+            &json!({ "object": "nope" }),
+            Instant::now(),
+            &bad,
+        );
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 900.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.run_steps(3);
+        assert_eq!(h.state().mcp_state(), State::Busy, "calls just now");
+        h.get_by_label("MCP status").click();
+        h.run_steps(3);
+        assert!(h.query_by_label(&url).is_some(), "the address");
+        assert!(
+            h.query_by_label(&format!("claude mcp add --transport http zigzag {url}"))
+                .is_some(),
+            "how to add it to Claude Code"
+        );
+        assert!(h.query_by_label("get_design").is_some());
+        assert!(
+            h.query_by_label("set_object").is_some(),
+            "the failed one too"
+        );
+        assert!(h.query_by_label_contains("2 calls").is_some(), "the counts");
+    }
+
+    #[test]
+    fn a_prompt_says_why_the_server_is_off() {
+        // Another ZigZag holding the port isn't `--no-mcp`: the agent says which.
+        let mut s = Studio::with_file(None, None);
+        s.mcp_ui.port = Some(7878);
+        s.mcp_ui.start_error = Some("address in use".into());
+        s.agent.prompt = "make the sun bigger".into();
+        s.agent_send(&egui::Context::default());
+        let last = format!("{:?}", s.agent.log.last());
+        assert!(last.contains("couldn't start on port 7878"), "{last}");
+        assert!(!last.contains("--no-mcp"), "{last}");
+        assert!(!s.agent.running());
+    }
+
+    #[test]
+    fn the_chip_says_when_the_server_is_off() {
+        let mut s = Studio::with_file(None, None);
+        s.mcp_ui.port = Some(7878);
+        s.mcp_ui.start_error = Some("address in use".into());
+        assert_eq!(s.mcp_state(), State::Failed);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 900.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.run_steps(2);
+        h.get_by_label("MCP status").click();
+        h.run_steps(3);
+        assert!(
+            h.query_by_label_contains("Couldn't start on port 7878")
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn freebuff_opens_from_the_mcp_panel() {
+        let mut s = Studio::with_file(None, None);
+        let server =
+            crate::mcp::start(0, crate::tools::tool_specs(), String::new(), || {}).expect("a port");
+        let url = format!("http://{}/mcp", server.addr);
+        s.mcp = Some(server);
+        let dir = std::env::temp_dir().join(format!("zigzag-freebuff-panel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        s.mcp_ui.freebuff_dir = Some(dir.clone());
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 900.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.run_steps(2);
+        h.get_by_label("MCP status").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Copy .agents/mcp.json").is_some());
+        h.get_by_label("Open Freebuff").click();
+        h.run_steps(2);
+        let config: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(dir.join(".agents/mcp.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(config["mcpServers"]["zigzag"]["url"], url.as_str());
+        assert!(
+            h.query_by_label_contains("Freebuff is open in a terminal.")
+                .is_some()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

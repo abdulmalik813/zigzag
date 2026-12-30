@@ -9242,6 +9242,22 @@ msgstr "Chữ này dùng {font}, phông mà ZigZag không tải được ({why})
 msgid "Try Again"
 msgstr "Thử lại"
 
+#: src/studio/freebuff.rs
+msgid "Couldn't set up Freebuff: {error}"
+msgstr "Couldn't set up Freebuff: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+msgstr "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+
+#: src/studio/freebuff.rs
+msgid "Couldn't open a terminal: {error}"
+msgstr "Couldn't open a terminal: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is open in a terminal."
+msgstr "Freebuff is open in a terminal."
+
 #: src/studio/history.rs
 msgid "The agent is working: open an earlier chat once it's done."
 msgstr "Trợ lý đang làm: hãy mở cuộc trò chuyện trước khi trợ lý xong việc."
@@ -10389,6 +10405,22 @@ msgid "Claude Desktop and other stdio clients"
 msgstr "Claude Desktop và các ứng dụng stdio khác"
 
 #: src/studio/mcp_chip.rs
+msgid "Open {agent}"
+msgstr "Open {agent}"
+
+#: src/studio/mcp_chip.rs
+msgid "Open {agent} in a terminal, connected to this design"
+msgstr "Open {agent} in a terminal, connected to this design"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy .agents/mcp.json"
+msgstr "Copy .agents/mcp.json"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy: {text}"
+msgstr "Sao chép: {text}"
+
+#: src/studio/mcp_chip.rs
 msgid "Clients"
 msgstr "Ứng dụng"
 
@@ -10441,10 +10473,6 @@ msgstr "Nhật ký đang tắt, trong Cài đặt › Trợ lý."
 #: src/studio/mcp_chip.rs
 msgid "Tools ({n})"
 msgstr "Công cụ ({n})"
-
-#: src/studio/mcp_chip.rs
-msgid "Copy: {text}"
-msgstr "Sao chép: {text}"
 
 #: src/studio/native_menu.rs
 msgid "Services"

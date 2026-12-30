@@ -9333,6 +9333,22 @@ msgstr ""
 msgid "Try Again"
 msgstr ""
 
+#: src/studio/freebuff.rs
+msgid "Couldn't set up Freebuff: {error}"
+msgstr ""
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+msgstr ""
+
+#: src/studio/freebuff.rs
+msgid "Couldn't open a terminal: {error}"
+msgstr ""
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is open in a terminal."
+msgstr ""
+
 #: src/studio/history.rs
 msgid "The agent is working: open an earlier chat once it's done."
 msgstr ""
@@ -10497,6 +10513,22 @@ msgid "Claude Desktop and other stdio clients"
 msgstr ""
 
 #: src/studio/mcp_chip.rs
+msgid "Open {agent}"
+msgstr ""
+
+#: src/studio/mcp_chip.rs
+msgid "Open {agent} in a terminal, connected to this design"
+msgstr ""
+
+#: src/studio/mcp_chip.rs
+msgid "Copy .agents/mcp.json"
+msgstr ""
+
+#: src/studio/mcp_chip.rs
+msgid "Copy: {text}"
+msgstr ""
+
+#: src/studio/mcp_chip.rs
 msgid "Clients"
 msgstr ""
 
@@ -10550,10 +10582,6 @@ msgstr ""
 
 #: src/studio/mcp_chip.rs
 msgid "Tools ({n})"
-msgstr ""
-
-#: src/studio/mcp_chip.rs
-msgid "Copy: {text}"
 msgstr ""
 
 #: src/studio/native_menu.rs

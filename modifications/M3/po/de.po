@@ -9334,6 +9334,22 @@ msgstr "Diese Beschriftung ist in {font} gesetzt, das ZigZag nicht laden konnte 
 msgid "Try Again"
 msgstr "Wiederholen"
 
+#: src/studio/freebuff.rs
+msgid "Couldn't set up Freebuff: {error}"
+msgstr "Couldn't set up Freebuff: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+msgstr "Freebuff is not installed. Install it with npm install -g freebuff, then try again."
+
+#: src/studio/freebuff.rs
+msgid "Couldn't open a terminal: {error}"
+msgstr "Couldn't open a terminal: {error}"
+
+#: src/studio/freebuff.rs
+msgid "Freebuff is open in a terminal."
+msgstr "Freebuff is open in a terminal."
+
 #: src/studio/history.rs
 msgid "The agent is working: open an earlier chat once it's done."
 msgstr "Der Agent arbeitet: Öffne einen früheren Chat, wenn er fertig ist."
@@ -10498,6 +10514,22 @@ msgid "Claude Desktop and other stdio clients"
 msgstr "Claude Desktop und andere stdio-Clients"
 
 #: src/studio/mcp_chip.rs
+msgid "Open {agent}"
+msgstr "Open {agent}"
+
+#: src/studio/mcp_chip.rs
+msgid "Open {agent} in a terminal, connected to this design"
+msgstr "Open {agent} in a terminal, connected to this design"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy .agents/mcp.json"
+msgstr "Copy .agents/mcp.json"
+
+#: src/studio/mcp_chip.rs
+msgid "Copy: {text}"
+msgstr "Kopieren: {text}"
+
+#: src/studio/mcp_chip.rs
 msgid "Clients"
 msgstr "Clients"
 
@@ -10552,10 +10584,6 @@ msgstr "Das Protokoll ist ausgeschaltet, unter Einstellungen › Agent."
 #: src/studio/mcp_chip.rs
 msgid "Tools ({n})"
 msgstr "Werkzeuge ({n})"
-
-#: src/studio/mcp_chip.rs
-msgid "Copy: {text}"
-msgstr "Kopieren: {text}"
 
 #: src/studio/native_menu.rs
 msgid "Services"
