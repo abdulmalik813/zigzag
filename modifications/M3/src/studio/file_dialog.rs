@@ -81,10 +81,8 @@ pub(crate) enum Then {
     ExportTheme,
     /// File › Print › Template: where the PDF goes.
     Template { tab: u32 },
-    /// Top Wisdom Connect: local files to upload to the printer.
-    TopWisdomUpload,
-    /// Top Wisdom Connect: where to save a file read from the printer.
-    TopWisdomDownload,
+    /// Top Wisdom Connect: save the open design, then upload it.
+    TopWisdomSaveAndUpload { tab: u32 },
 }
 
 /// How this system shows a panel.
@@ -293,8 +291,7 @@ impl Studio {
             Then::LessonVideo
                 | Then::ExportsFolder
                 | Then::BrowseFolder
-                | Then::TopWisdomUpload
-                | Then::TopWisdomDownload
+                | Then::TopWisdomSaveAndUpload { .. }
         ) && let Some(path) = self.teach.file.take()
         {
             return self.file_taken(then, Some(path), None);
@@ -402,14 +399,6 @@ impl Studio {
             self.chooser_closed(status);
             return self.add_fonts(paths);
         }
-        if then == Then::TopWisdomUpload {
-            self.chooser_closed(status);
-            return self.top_wisdom_upload_files(paths);
-        }
-        if then == Then::TopWisdomDownload && paths.is_empty() {
-            self.chooser_closed(status);
-            return self.top_wisdom_download_chosen(None);
-        }
         self.file_chosen(then, paths.pop(), status);
     }
 
@@ -431,8 +420,7 @@ impl Studio {
                     | Then::ExportLimits
                     | Then::ImportTheme
                     | Then::ExportTheme
-                    | Then::TopWisdomUpload
-                    | Then::TopWisdomDownload
+                    | Then::TopWisdomSaveAndUpload { .. }
             )
         {
             self.teach_own_design();
@@ -444,10 +432,6 @@ impl Studio {
         self.chooser_closed(status);
         if then == Then::TestRegion {
             self.save_test_region(path);
-            return;
-        }
-        if then == Then::TopWisdomDownload {
-            self.top_wisdom_download_chosen(path);
             return;
         }
         let Some(path) = path else {
@@ -471,16 +455,10 @@ impl Studio {
                 | Then::ExportLimits
                 | Then::ImportTheme
                 | Then::ExportTheme
-                | Then::TopWisdomUpload
-                | Then::TopWisdomDownload
+                | Then::TopWisdomSaveAndUpload { .. }
         );
         match then {
             Then::ImportPattern => self.import_pattern(&path),
-            Then::TopWisdomUpload => {
-                self.top_wisdom_upload_files(vec![path]);
-                return;
-            }
-            Then::TopWisdomDownload => unreachable!("handled above"),
             Then::ImportLimits => self.import_limits(&path),
             Then::ExportLimits => self.export_limits(&path),
             Then::ImportTheme => self.import_theme(&path),
@@ -497,6 +475,12 @@ impl Studio {
                 }
                 // Save handles plan invalidation. A different tab may
                 // already be in front.
+                return;
+            }
+            Then::TopWisdomSaveAndUpload { tab } => {
+                if self.session.rec == tab && self.save(Some(&path)) {
+                    self.top_wisdom_prepare_upload();
+                }
                 return;
             }
             Then::TestRegion => unreachable!("handled cancellation above"),

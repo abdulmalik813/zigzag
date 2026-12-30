@@ -58,6 +58,12 @@ const HANDSHAKE_ATTEMPTS: usize = 3;
 /// A dropped handshake is retried on a fresh connection.
 const FETCH_ATTEMPTS: usize = 2;
 const FETCH_RETRY: Duration = Duration::from_millis(250);
+/// The printer ignores session commands sent too soon after its status frame;
+/// wait briefly before starting a session.
+const SESSION_PAUSE: Duration = Duration::from_millis(700);
+/// The printer also ignores the first directory request when it follows the
+/// session command too closely.
+const LIST_PAUSE: Duration = Duration::from_millis(300);
 /// Wi-Fi printers can take several seconds to accept TCP; probe every host at once.
 const SCAN_CONNECT: Duration = Duration::from_secs(5);
 const SCAN_READ: Duration = Duration::from_millis(2500);
@@ -497,6 +503,9 @@ impl Client {
     fn list_files(&mut self, start_session: bool) -> Result<Vec<RemoteFile>, String> {
         if start_session {
             self.session_ready()?;
+            if !LIST_PAUSE.is_zero() {
+                std::thread::sleep(LIST_PAUSE);
+            }
         }
         let mut files = Vec::new();
         let mut pages = 0usize;
@@ -682,6 +691,9 @@ pub(crate) fn fetch_files(
         let result = (|| -> Result<(PrinterStatus, Vec<RemoteFile>), String> {
             let mut client = Client::connect(host, port)?;
             let status = client.handshake()?;
+            if !SESSION_PAUSE.is_zero() {
+                std::thread::sleep(SESSION_PAUSE);
+            }
             let files = client.list_files(true)?;
             Ok((status, files))
         })();
@@ -829,12 +841,14 @@ impl std::fmt::Display for UploadError {
 
 /// Read `local` and upload it as `target_name`. The printer's directory is
 /// read first, so a name that appeared in the meantime is refused instead
-/// of overwritten; it is read again afterwards for the updated list.
+/// of overwritten unless `overwrite` is true; it is read again afterwards
+/// for the updated list.
 pub(crate) fn upload_file(
     host: &str,
     port: u16,
     local: &Path,
     target_name: &str,
+    overwrite: bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(PrinterStatus, Vec<RemoteFile>), UploadError> {
     let target = canonical_name(target_name.trim());
@@ -844,7 +858,7 @@ pub(crate) fn upload_file(
         .map_err(|e| UploadError::Other(format!("could not read {}: {e}", local.display())))?;
     let (status, files) = fetch_files(host, port).map_err(UploadError::Other)?;
     let names: Vec<String> = files.iter().map(|file| file.name.clone()).collect();
-    if is_taken(&target, &names) {
+    if !overwrite && is_taken(&target, &names) {
         return Err(UploadError::Conflict {
             target,
             status,
@@ -1173,6 +1187,34 @@ mod tests {
     }
 
     #[test]
+    fn listing_waits_after_the_status_frame_before_asking() {
+        let (port, server) = spawn(|mut stream| {
+            expect_handshake(&mut stream);
+            write_all(&mut stream, &status_frame(0, 0, 0, 0));
+            let sent = Instant::now();
+            let first = read_client_frame(&mut stream);
+            assert_eq!(first.opcode, 12);
+            assert!(
+                sent.elapsed() >= SESSION_PAUSE,
+                "the session was started too soon after status: {:?}",
+                sent.elapsed()
+            );
+            let started = Instant::now();
+            assert_eq!(read_client_frame(&mut stream).opcode, 8);
+            assert!(
+                started.elapsed() >= LIST_PAUSE,
+                "the listing was requested too soon after starting the session: {:?}",
+                started.elapsed()
+            );
+            write_all(&mut stream, &listing_frame(&[], 0));
+            assert_eq!(read_client_frame(&mut stream).opcode, 5);
+        });
+        let (_, files) = fetch_files("127.0.0.1", port).unwrap();
+        server.join().unwrap();
+        assert!(files.is_empty());
+    }
+
+    #[test]
     fn handshake_resends_keep_alive_when_the_first_gets_no_answer() {
         let (port, server) = spawn_many(|listener| {
             let mut stream = accept(&listener);
@@ -1274,7 +1316,7 @@ mod tests {
         fs::write(&local, &content).unwrap();
         let mut progress = Vec::new();
         let (status, files) =
-            upload_file("127.0.0.1", port, &local, "NEW.DST", |sent, total| {
+            upload_file("127.0.0.1", port, &local, "NEW.DST", false, |sent, total| {
                 progress.push((sent, total));
             })
             .unwrap();
@@ -1308,7 +1350,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let local = dir.join("new.dst");
         fs::write(&local, b"hello").unwrap();
-        let error = upload_file("127.0.0.1", port, &local, "new.dst", |_, _| {}).unwrap_err();
+        let error = upload_file("127.0.0.1", port, &local, "new.dst", false, |_, _| {}).unwrap_err();
         server.join().unwrap();
         match error {
             UploadError::Conflict { target, files, .. } => {
@@ -1317,6 +1359,56 @@ mod tests {
             }
             other => panic!("expected a conflict, got {other}"),
         }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn upload_with_override_replaces_a_name_that_is_on_the_printer() {
+        let existing = vec![RemoteFile { name: "NEW.DST".into(), id: 1, size: 10 }];
+        let (port, server) = spawn_many(move |listener| {
+            let mut stream = accept(&listener);
+            expect_handshake(&mut stream);
+            write_all(&mut stream, &status_frame(1, 1, 0, 0));
+            assert_eq!(read_client_frame(&mut stream).opcode, 12);
+            assert_eq!(read_client_frame(&mut stream).opcode, 8);
+            write_all(&mut stream, &listing_frame(&existing, 1));
+            assert_eq!(read_client_frame(&mut stream).opcode, 5);
+            drop(stream);
+
+            // The existing name is sent again on a fresh chunk connection.
+            let mut stream = accept(&listener);
+            let chunk = read_client_frame(&mut stream);
+            assert_eq!(chunk.opcode, 0);
+            assert_eq!(chunk.counter, 1);
+            assert_eq!(chunk.total_size, 4);
+            assert_eq!(chunk.flag, 1);
+            assert_eq!(chunk.name, wire_name("NEW.DST"));
+            assert_eq!(chunk.payload, b"new!");
+            ack_upload(&mut stream, &chunk);
+            drop(stream);
+
+            // The refreshed listing shows the replaced file.
+            let mut stream = accept(&listener);
+            expect_handshake(&mut stream);
+            write_all(&mut stream, &status_frame(1, 1, 0, 0));
+            assert_eq!(read_client_frame(&mut stream).opcode, 12);
+            assert_eq!(read_client_frame(&mut stream).opcode, 8);
+            let refreshed =
+                vec![RemoteFile { name: "NEW.DST".into(), id: 1, size: 4 }];
+            write_all(&mut stream, &listing_frame(&refreshed, 1));
+            assert_eq!(read_client_frame(&mut stream).opcode, 5);
+        });
+        let dir = std::env::temp_dir().join(format!("top-wisdom-override-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let local = dir.join("new.dst");
+        fs::write(&local, b"new!").unwrap();
+        let (status, files) =
+            upload_file("127.0.0.1", port, &local, "NEW.DST", true, |_, _| {}).unwrap();
+        server.join().unwrap();
+        assert_eq!(status.file_count, 1);
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].name, "NEW.DST");
+        assert_eq!(files[0].size, 4);
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -11,7 +11,7 @@ use crate::preview_zoom::PreviewZoom;
 use crate::{dialog, theme, units};
 use eframe::egui::{self, Align, Align2, FontId, Rect, Sense, TextureHandle, Vec2, pos2, vec2};
 use preview::{Sample, Worker};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::mpsc;
 use zigzag::cloud::google_fonts::{self, Face, GoogleFont};
 use zigzag::document::{Settings, TextSpec};
@@ -33,6 +33,7 @@ struct Key {
     style: usize,
     height: u64,
     revision: u64,
+    faces: u64,
 }
 
 struct Row {
@@ -48,6 +49,8 @@ struct Row {
     missing: bool,
     /// A family from the bundled Google Fonts list.
     google: bool,
+    /// Bumped when a newly downloaded face can change this row's preview.
+    faces_rev: u64,
 }
 
 /// Which list the Font Explorer is showing.
@@ -125,9 +128,13 @@ impl Previews {
         }
     }
 
-    fn poll(&mut self, ctx: &egui::Context, revision: u64, shown: &[Key]) {
+    fn poll(&mut self, ctx: &egui::Context, revision: u64, rows: &[Row], shown: &[Key]) {
         while let Some((key, image)) = self.quick.take() {
-            if key.revision != revision {
+            if key.revision != revision
+                || !rows
+                    .get(key.row)
+                    .is_some_and(|row| row.faces_rev == key.faces)
+            {
                 continue;
             }
             let picture = image.map(|t| Picture {
@@ -453,6 +460,7 @@ fn local_rows(base: &TextSpec, fonts: &[FontItem], catalogue: &[CatFont]) -> Vec
             category,
             missing: false,
             google: false,
+            faces_rev: 0,
         });
     }
     if rows.is_empty() {
@@ -480,6 +488,7 @@ fn local_rows(base: &TextSpec, fonts: &[FontItem], catalogue: &[CatFont]) -> Vec
             // (Named in other letters, big or small, it may be here.)
             missing: svg::font_like(&base.font).is_none(),
             google: false,
+            faces_rev: 0,
         });
     }
     rows
@@ -545,6 +554,7 @@ fn google_rows(base: &TextSpec, here: &[String], store: &FontStore) -> Vec<Row> 
             category: Category::known(&g.category),
             missing: false,
             google: true,
+            faces_rev: 0,
         });
     }
     rows.sort_by(|a, b| (&a.search, &a.font.name).cmp(&(&b.search, &b.font.name)));
@@ -627,6 +637,7 @@ impl Explorer {
             style: self.rows[i].style,
             height: self.rows[i].height.to_bits(),
             revision: self.revision,
+            faces: self.rows[i].faces_rev,
         }
     }
 
@@ -888,27 +899,38 @@ impl Explorer {
     }
 
     /// Keep the Google Fonts rows in step with downloads started outside
-    /// the explorer (a document's font, or the font menu). True when a
-    /// family arrived and its previews and checks must start again.
-    fn sync_google(&mut self, studio: &mut Studio) -> bool {
+    /// the explorer (a document's font, or the font menu). Only the rows
+    /// whose state or faces changed are refreshed, so automatic downloads
+    /// while scrolling leave the rest of the list and its previews intact.
+    fn sync_google(&mut self, studio: &mut Studio, previews: &mut Previews) {
         if self.library != Library::Google {
-            return false;
+            return;
         }
+        let face_updates: HashSet<String> = studio
+            .font_store
+            .take_face_updates()
+            .into_iter()
+            .map(|f| f.to_lowercase())
+            .collect();
         let rev = studio.font_store.catalogue_rev();
         let faces = svg::font_faces();
-        if rev == self.seen_rev && faces == self.seen_faces {
-            return false;
+        if rev == self.seen_rev && faces == self.seen_faces && face_updates.is_empty() {
+            return;
         }
-        let new_faces = faces != self.seen_faces;
         self.seen_rev = rev;
         self.seen_faces = faces;
-        let here = studio.fonts_here();
-        let mut arrived = false;
-        for row in &mut self.rows {
+        let here: HashSet<String> = studio
+            .fonts_here()
+            .into_iter()
+            .map(|h| h.to_lowercase())
+            .collect();
+        let mut arrived = Vec::new();
+        let mut touched_rows = Vec::new();
+        for (i, row) in self.rows.iter_mut().enumerate() {
             if !row.google {
                 continue;
             }
-            let have = if here.iter().any(|h| h.eq_ignore_ascii_case(&row.font.name)) {
+            let have = if here.contains(&row.search) {
                 Have::Here
             } else if studio.font_store.getting(&row.font.name)
                 || studio.font_store.google_getting(&row.font.name)
@@ -917,19 +939,34 @@ impl Explorer {
             } else {
                 Have::Download
             };
-            if row.font.have != have {
-                arrived |= have == Have::Here;
-                row.font.have = have;
+            let became_here = row.font.have != have && have == Have::Here;
+            let new_face = face_updates.contains(&row.search);
+            row.font.have = have;
+            if became_here {
+                arrived.push(i);
+            }
+            if became_here || new_face {
+                row.faces_rev += 1;
+                touched_rows.push(i);
             }
         }
-        let changed = arrived || new_faces;
-        if changed {
-            self.supported.clear();
-            self.checking = None;
-            self.revision += 1;
-            self.changed_at = f64::NEG_INFINITY;
+        if touched_rows.is_empty() {
+            return;
         }
-        changed
+        if !self.supported.is_empty() && self.supported.len() == self.rows.len() {
+            let text = self.base.case.apply(&self.word);
+            for &i in &arrived {
+                let lacks = svg::font_lacks(&self.rows[i].font.name, &text).is_empty();
+                self.supported[i] = Some(lacks);
+            }
+        }
+        let touched: HashSet<usize> = touched_rows.into_iter().collect();
+        previews
+            .pictures
+            .retain(|(k, _)| !touched.contains(&k.row));
+        previews
+            .details
+            .retain(|(k, _)| !touched.contains(&k.row));
     }
 
     /// Show the other font library: the computer and bundled fonts, or the
@@ -968,9 +1005,7 @@ impl Explorer {
         let now = ui.input(|i| i.time);
         let first = self.previews.is_none();
         let mut previews = self.previews.take().unwrap_or_else(|| Previews::new(&ctx));
-        if self.sync_google(studio) {
-            previews.pictures.clear();
-        }
+        self.sync_google(studio, &mut previews);
         let mut compare = self.other.is_some();
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(tr("Font Explorer")).font(theme::semibold(17.)));
@@ -1036,7 +1071,7 @@ impl Explorer {
             .filter(|&&i| self.rows[i].font.have == Have::Here)
             .map(|&i| self.key(i))
             .collect();
-        previews.poll(&ctx, self.revision, &shown);
+        previews.poll(&ctx, self.revision, &self.rows, &shown);
         let area_h = (available.y - 242.).clamp(210., 570.);
         let selected_h = preview_height(area_h, self.share);
         let top = ui.cursor().min;
@@ -2276,6 +2311,184 @@ mod tests {
         h.get_by_label("Use Font").click();
         h.run_steps(4);
         assert_eq!(h.state().lettering.new.as_ref().unwrap().font, "Chakra Petch");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Automatic downloads as the Google list scrolls must not restart
+    /// every preview and check or move the list; only the changed family
+    /// is refreshed, and the rows already in view keep their pictures.
+    #[test]
+    fn font_explorer_google_scrolling_keeps_previews_and_position_while_families_download() {
+        let dir =
+            std::env::temp_dir().join(format!("zigzag-explorer-scroll-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let names = [
+            "Bellota Text",
+            "Crimson Text",
+            "Fanwood Text",
+            "Markazi Text",
+            "Mozilla Text",
+            "Noticia Text",
+        ];
+        let fonts: Vec<(String, Vec<u8>)> = names
+            .iter()
+            .map(|name| (zigzag::cloud::encode(name), crate::fonts::tests::renamed_font(name)))
+            .collect();
+        let mut s = Studio::with_file(None, None);
+        s.font_store = FontStore::default();
+        s.font_store.dir = Some(dir.clone());
+        s.font_store.server = None;
+        s.font_store.get = Some(std::sync::Arc::new(move |url: &str| -> Result<Vec<u8>, String> {
+            let Some((encoded, ttf)) = fonts.iter().find(|(key, _)| url.contains(key.as_str())) else {
+                return Err("404".into());
+            };
+            if url.starts_with("https://fonts.googleapis.com/css2?") {
+                Ok(format!(
+                    "@font-face {{\n  font-style: normal;\n  font-weight: 400;\n  src: url(https://fonts.gstatic.com/s/test/{encoded}/400.ttf) format('truetype');\n}}\n@font-face {{\n  font-style: normal;\n  font-weight: 700;\n  src: url(https://fonts.gstatic.com/s/test/{encoded}/700.ttf) format('truetype');\n}}\n"
+                )
+                .into_bytes())
+            } else {
+                Ok(ttf.clone())
+            }
+        }));
+        s.lettering.new = Some(lettering());
+        s.open_font_explorer();
+        let mut h = Harness::builder()
+            .with_size(vec2(1100., 760.))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.run_steps(6);
+        h.get_by_label("Google Fonts").click();
+        h.run_steps(4);
+        {
+            let e = h.state_mut().lettering.explorer.as_mut().unwrap();
+            e.search = "Text".into();
+        }
+        let here_previews = |e: &Explorer| -> (usize, bool) {
+            let Some(previews) = e.previews.as_ref() else {
+                return (0, false);
+            };
+            let here: Vec<usize> = e
+                .listed
+                .iter()
+                .copied()
+                .filter(|&i| e.rows[i].font.have == Have::Here)
+                .collect();
+            let all = !here.is_empty()
+                && here
+                    .iter()
+                    .all(|&i| previews.picture(e.key(i)).flatten().is_some());
+            (here.len(), all)
+        };
+        let mut ready = false;
+        for _ in 0..500 {
+            h.run_steps(2);
+            let e = h.state().lettering.explorer.as_ref().unwrap();
+            let (here, previews_ok) = here_previews(e);
+            if !h.state().font_store.busy()
+                && e.checking.is_none()
+                && e.supported.len() == e.rows.len()
+                && e.supported.iter().all(|s| s.is_some())
+                && here >= 2
+                && previews_ok
+            {
+                ready = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(ready, "the first visible Google rows came in with previews");
+        let e = h.state().lettering.explorer.as_ref().unwrap();
+        let listed_count = e.listed.len();
+        let expected = google_fonts::all()
+            .iter()
+            .filter(|g| g.family.to_lowercase().contains("text"))
+            .count();
+        assert_eq!(listed_count, expected);
+        let revision = e.revision;
+        let previews = e.previews.as_ref().unwrap();
+        let cached: Vec<Key> = previews
+            .visible
+            .iter()
+            .copied()
+            .filter(|&k| previews.picture(k).flatten().is_some())
+            .collect();
+        assert!(cached.len() >= 2, "previews are cached before scrolling");
+        let point = h.get_by_label("Bellota Text").rect().center();
+        h.hover_at(point);
+        h.run_steps(2);
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0., -700.),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run_steps(1);
+        let mut arrived = false;
+        let mut last_scroll = h.state().lettering.explorer.as_ref().unwrap().scroll;
+        for _ in 0..120 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            h.run_steps(1);
+            let e = h.state().lettering.explorer.as_ref().unwrap();
+            arrived |= names.iter().skip(3).any(|name| {
+                e.rows
+                    .iter()
+                    .any(|r| r.font.name == *name && r.font.have == Have::Here)
+            });
+            assert_eq!(
+                e.listed.len(),
+                listed_count,
+                "rows stay listed while they download"
+            );
+            if (e.scroll - last_scroll).abs() < 0.01 {
+                break;
+            }
+            last_scroll = e.scroll;
+        }
+        let scrolled = h.state().lettering.explorer.as_ref().unwrap().scroll;
+        assert!(scrolled > 0., "the list scrolled down");
+        let mut refreshed = false;
+        for _ in 0..500 {
+            h.run_steps(2);
+            let e = h.state().lettering.explorer.as_ref().unwrap();
+            arrived |= names.iter().skip(3).any(|name| {
+                e.rows
+                    .iter()
+                    .any(|r| r.font.name == *name && r.font.have == Have::Here)
+            });
+            assert_eq!(
+                e.listed.len(),
+                listed_count,
+                "rows stay listed while they download"
+            );
+            assert!(
+                (e.scroll - scrolled).abs() < 0.5,
+                "the scroll position stays put: {} vs {scrolled}",
+                e.scroll
+            );
+            if !h.state().font_store.busy() && e.checking.is_none() {
+                refreshed = e.rows.iter().enumerate().any(|(i, row)| {
+                    names[3..].contains(&row.font.name.as_str())
+                        && row.font.have == Have::Here
+                        && e.previews
+                            .as_ref()
+                            .is_some_and(|p| p.picture(e.key(i)).flatten().is_some())
+                });
+                if refreshed {
+                    break;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(arrived, "the rows scrolled into view downloaded");
+        assert!(refreshed, "a row downloaded while scrolling shows its preview");
+        let e = h.state().lettering.explorer.as_ref().unwrap();
+        assert_eq!(e.revision, revision, "other previews are not invalidated");
+        let previews = e.previews.as_ref().unwrap();
+        assert!(
+            cached.iter().any(|&k| previews.picture(k).is_some()),
+            "pictures cached before scrolling are kept"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

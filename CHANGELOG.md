@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.34 — 2026-12-30
+
+- **Top Wisdom Connect** now uploads the design you are editing. It asks to
+  save unsaved changes first, checks the printer's file list for name
+  conflicts, and exports a DST file for the printer. If a file is already on
+  the printer, choose **Override** to replace it or enter a new name. The
+  printer's file list and download controls are removed.
+- **Shape tools** gains Triangle, Diamond, Heart, Arrow and Plus. Drag to draw
+  one, hold Shift for a square, hold Option to draw from the center, or click
+  the canvas to type a Width and Height.
+- **File › Export › Split Large Design…** splits a design into a grid of rows
+  and columns with an overlap in millimetres, one machine file for each tile
+  (`Rose_row1_col1.pes`), each centered on the hoop. The window starts with
+  the fewest rows and columns that fit the current hoop and warns when a tile
+  is still larger than the hoop. Tiles with no stitches are left out. Agents
+  can use `export_split`.
+- **Google Fonts** keeps the scroll position and the other previews while rows
+  download automatically as you scroll. Only the family whose files arrived is
+  refreshed.
+
 ## 0.1.33 — 2026-12-29
 
 Fork maintenance release for Windows builds:

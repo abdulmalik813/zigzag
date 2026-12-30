@@ -288,7 +288,7 @@ enum Done {
     Catalogue(Result<Value, String>),
     Family(String, Result<Vec<PathBuf>, String>),
     /// One newly downloaded Google Fonts face, ready to use at once.
-    GoogleFace(PathBuf),
+    GoogleFace(String, PathBuf),
     GoogleFamily(String, Result<Vec<PathBuf>, String>),
 }
 
@@ -306,6 +306,8 @@ pub struct FontStore {
     getting: HashSet<String>,
     /// Google Fonts families downloading now.
     getting_google: HashSet<String>,
+    /// Google families with a newly registered face since last asked.
+    face_updates: Vec<String>,
     /// Families that couldn't be downloaded, and why.
     pub failed: HashMap<String, String>,
     /// Families made for embroidery (bundled or in the catalogue).
@@ -359,6 +361,7 @@ impl Default for FontStore {
             asked_catalogue: false,
             getting: HashSet::new(),
             getting_google: HashSet::new(),
+            face_updates: Vec::new(),
             failed: HashMap::new(),
             embroidery,
             tx,
@@ -520,11 +523,13 @@ impl FontStore {
         let tx = self.tx.clone();
         let tx_face = self.tx.clone();
         let get = self.getter();
+        let family = f.family.clone();
+        let face_family = family.clone();
         std::thread::spawn(move || {
             let r = google_fonts::fetch_family_with(&dir, &f, &*get, |path| {
-                let _ = tx_face.send(Done::GoogleFace(path.to_path_buf()));
+                let _ = tx_face.send(Done::GoogleFace(face_family.clone(), path.to_path_buf()));
             });
-            let _ = tx.send(Done::GoogleFamily(f.family.clone(), r));
+            let _ = tx.send(Done::GoogleFamily(family, r));
         });
         true
     }
@@ -541,6 +546,11 @@ impl FontStore {
     /// How many Google Fonts families are downloading now.
     pub fn google_busy(&self) -> usize {
         self.getting_google.len()
+    }
+
+    /// Families whose Google Fonts files gained a face since last asked.
+    pub fn take_face_updates(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.face_updates)
     }
 
     pub fn busy(&self) -> bool {
@@ -583,10 +593,13 @@ impl FontStore {
                         }
                     }
                 }
-                Done::GoogleFace(path) => {
+                Done::GoogleFace(family, path) => {
                     if crate::svg::add_fonts(std::slice::from_ref(&path)) > 0 {
                         self.catalogue_rev += 1;
                         out.progress = true;
+                        if !self.face_updates.iter().any(|f| f.eq_ignore_ascii_case(&family)) {
+                            self.face_updates.push(family);
+                        }
                     }
                 }
                 Done::GoogleFamily(family, r) => {

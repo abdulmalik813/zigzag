@@ -1,7 +1,8 @@
 //! Top Wisdom Connect: find a Top Wisdom / RICOMA printer (EMB Link
-//! protocol) on port 222, list its files, download them, and upload files
-//! from this computer. Conflicts are never overwritten: the upload waits
-//! for a new name from a warning dialog.
+//! protocol) on port 222 and upload the design being edited. The printer's
+//! file list is read only to check for name conflicts. When a name is
+//! already on the printer, a warning asks whether to override the existing
+//! file or upload it under a new name.
 
 mod protocol;
 
@@ -31,19 +32,13 @@ struct ScanState {
     cancel: Arc<AtomicBool>,
 }
 
-struct Downloading {
-    name: String,
-    bytes: u64,
-    total: u64,
-}
-
 struct Uploading {
     name: String,
     sent: u64,
     total: u64,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum NoticeKind {
     Success,
     Error,
@@ -84,8 +79,7 @@ struct Conflict {
 }
 
 enum Action {
-    Download(RemoteFile),
-    Upload,
+    UploadDesign,
 }
 
 enum Event {
@@ -94,9 +88,6 @@ enum Event {
     ConnectFailed { host: String, error: String },
     FilesListed { host: String, status: PrinterStatus, files: Vec<RemoteFile> },
     FilesFailed { host: String, error: String },
-    DownloadProgress { bytes: u64, total: u64 },
-    Downloaded { name: String, dest: PathBuf },
-    DownloadFailed { name: String, error: String },
     UploadProgress { sent: u64, total: u64 },
     Uploaded { target: String, status: PrinterStatus, files: Vec<RemoteFile> },
     UploadConflict { path: PathBuf, target: String, status: PrinterStatus, files: Vec<RemoteFile> },
@@ -134,13 +125,11 @@ pub(crate) struct Panel {
     scanned: bool,
     connecting: Option<String>,
     refreshing: bool,
-    downloading: Option<Downloading>,
     upload: Option<Uploading>,
     queue: VecDeque<PathBuf>,
     conflict: Option<Conflict>,
     notice: Option<Notice>,
-    download_target: Option<RemoteFile>,
-    last_dir: Option<PathBuf>,
+    save_prompt: bool,
     tx: Sender<Event>,
     rx: Receiver<Event>,
     ctx: Option<egui::Context>,
@@ -161,13 +150,11 @@ impl Default for Panel {
             scanned: false,
             connecting: None,
             refreshing: false,
-            downloading: None,
             upload: None,
             queue: VecDeque::new(),
             conflict: None,
             notice: None,
-            download_target: None,
-            last_dir: None,
+            save_prompt: false,
             tx,
             rx,
             ctx: None,
@@ -175,14 +162,34 @@ impl Default for Panel {
     }
 }
 
-fn status_line(status: &PrinterStatus, count: Option<usize>) -> String {
-    let ready = if status.ready() {
+fn status_line(status: &PrinterStatus, _count: Option<usize>) -> String {
+    if status.ready() {
         tr("Ready").to_string()
     } else {
         tr!("Printer status {code}", code = status.code)
-    };
-    let files = count.unwrap_or(status.file_count as usize);
-    format!("{ready} · {}", tr!("{n} files", n = files))
+    }
+}
+
+/// The DST file name to export and upload for a design: its name with
+/// characters the computer or the printer cannot hold replaced.
+fn upload_file_name(name: &str) -> String {
+    let cleaned: String = name
+        .trim()
+        .chars()
+        .map(|c| {
+            if c.is_ascii()
+                && !c.is_ascii_control()
+                && !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
+            {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim_matches(|c: char| c == ' ' || c == '.');
+    let stem = if cleaned.is_empty() { "design" } else { cleaned };
+    format!("{stem}.dst")
 }
 
 fn issue_text(issue: NameIssue) -> &'static str {
@@ -219,7 +226,7 @@ impl Panel {
         self.upload.is_some()
             || !self.queue.is_empty()
             || self.conflict.is_some()
-            || self.downloading.is_some()
+            || self.save_prompt
     }
 
     /// Called when the Top Wisdom Connect page opens: start looking for a
@@ -247,18 +254,6 @@ impl Panel {
         let status = self.status.as_ref()?;
         let count = self.files.len();
         Some((host.to_string(), status_line(status, Some(count)), count))
-    }
-
-    pub(crate) fn last_dir(&self) -> Option<PathBuf> {
-        self.last_dir.clone()
-    }
-
-    pub(crate) fn set_download_target(&mut self, file: RemoteFile) {
-        self.download_target = Some(file);
-    }
-
-    pub(crate) fn take_download_target(&mut self) -> Option<RemoteFile> {
-        self.download_target.take()
     }
 
     fn search(&mut self) {
@@ -358,54 +353,14 @@ impl Panel {
         }
     }
 
-    fn start_download(&mut self, host: String, file: RemoteFile, destination: PathBuf) {
-        if self.downloading.is_some() || self.transfer_busy() {
-            return;
-        }
-        self.downloading = Some(Downloading {
-            name: file.name.clone(),
-            bytes: 0,
-            total: u64::from(file.size),
-        });
-        self.notice = None;
-        let reporter = self.reporter();
-        let name = file.name.clone();
-        let id = file.id;
-        let dest = destination.clone();
-        let port = self.port;
-        let progress_reporter = reporter.clone();
-        let mut last_report = 0u64;
-        let spawned = std::thread::Builder::new()
-            .name("top-wisdom-download".into())
-            .spawn(move || {
-                let result = protocol::download_file(&host, port, id, &dest, |bytes, total| {
-                    if last_report == 0
-                        || bytes == total
-                        || bytes >= last_report.saturating_add(64 * 1024)
-                    {
-                        last_report = bytes;
-                        progress_reporter.send(Event::DownloadProgress { bytes, total });
-                    }
-                });
-                match result {
-                    Ok(()) => reporter.send(Event::Downloaded { name, dest }),
-                    Err(error) => reporter.send(Event::DownloadFailed { name, error }),
-                }
-            });
-        if let Err(error) = spawned {
-            self.downloading = None;
-            self.notice = Some(Notice::error(tr!("Couldn't start the download: {error}", error = error)));
-        }
-    }
-
-    /// Queue files chosen in the file picker. Each is checked against the
+    /// Queue files to upload. Each is checked against the
     /// printer's listing (and its name rules) before it is sent.
     pub(crate) fn upload_files(&mut self, paths: Vec<PathBuf>) {
         if paths.is_empty() {
             return;
         }
         if self.selected.is_none() {
-            self.notice = Some(Notice::error(tr("Connect to a printer before uploading files.")));
+            self.notice = Some(Notice::error(tr("Connect to a printer before uploading the design.")));
             return;
         }
         if self.conflict.is_some() {
@@ -456,12 +411,12 @@ impl Panel {
                 });
                 return;
             }
-            self.start_upload(path, target);
+            self.start_upload(path, target, false);
             return;
         }
     }
 
-    fn start_upload(&mut self, path: PathBuf, target: String) {
+    fn start_upload(&mut self, path: PathBuf, target: String, overwrite: bool) {
         let Some(host) = self.selected.clone() else {
             self.queue.clear();
             return;
@@ -477,7 +432,7 @@ impl Panel {
         let spawned = std::thread::Builder::new()
             .name("top-wisdom-upload".into())
             .spawn(move || {
-                let result = protocol::upload_file(&host, port, &path, &name, |sent, total| {
+                let result = protocol::upload_file(&host, port, &path, &name, overwrite, |sent, total| {
                     if sent == total
                         || last_report == 0
                         || sent >= last_report.saturating_add(64 * 1024)
@@ -583,32 +538,6 @@ impl Panel {
                         error = error
                     )));
                 }
-                Event::DownloadProgress { bytes, total } => {
-                    if let Some(download) = &mut self.downloading {
-                        download.bytes = bytes;
-                        download.total = total;
-                    }
-                    ctx.request_repaint();
-                }
-                Event::Downloaded { name, dest } => {
-                    self.downloading = None;
-                    if let Some(dir) = dest.parent() {
-                        self.last_dir = Some(dir.to_path_buf());
-                    }
-                    self.notice = Some(Notice::success(tr!(
-                        "Saved {name} to {path}",
-                        name = name,
-                        path = dest.display().to_string()
-                    )));
-                }
-                Event::DownloadFailed { name, error } => {
-                    self.downloading = None;
-                    self.notice = Some(Notice::error(tr!(
-                        "Couldn't save {name}: {error}",
-                        name = name,
-                        error = error
-                    )));
-                }
                 Event::UploadProgress { sent, total } => {
                     if let Some(upload) = &mut self.upload {
                         upload.sent = sent;
@@ -683,14 +612,13 @@ impl Panel {
         let p = pal_ui(ui);
         let mut do_search = false;
         let mut do_connect: Option<String> = None;
-        let mut do_refresh = false;
         let mut upload_clicked = false;
         let mut action: Option<Action> = None;
 
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = space::S;
         ui.label(tr(
-            "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it.",
+            "Find a Top Wisdom / RICOMA printer on port 222 and upload the design you're editing to it.",
         ));
 
         ui.horizontal(|ui| {
@@ -800,23 +728,6 @@ impl Panel {
 
         self.notice_ui(ui);
 
-        crate::theme::hline(ui);
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(tr("Files on Printer")).size(16.0).strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let can_refresh = self.selected.is_some()
-                    && !self.transfer_busy()
-                    && self.connecting.is_none()
-                    && !self.refreshing;
-                if quiet_button(ui, tr("Refresh"), can_refresh)
-                    .on_hover_text(tr("Read the printer's file list again"))
-                    .clicked()
-                {
-                    do_refresh = true;
-                }
-            });
-        });
-
         if let Some(host) = &self.selected {
             let no_error = !matches!(self.notice.as_ref().map(|n| n.kind), Some(NoticeKind::Error));
             if let Some(status) = &self.status
@@ -825,63 +736,10 @@ impl Panel {
                 let line = tr!(
                     "Connected to {host} · {status}",
                     host = host,
-                    status = status_line(status, Some(self.files.len()))
+                    status = status_line(status, None)
                 );
                 ui.colored_label(crate::sew::GOOD, line);
             }
-            if self.files.is_empty() {
-                if !self.refreshing {
-                    ui.label(tr("No files on the printer."));
-                }
-            } else {
-                egui::ScrollArea::vertical()
-                    .id_salt("top-wisdom-remote-files")
-                    .max_height(172.0)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        for file in &self.files {
-                            ui.horizontal(|ui| {
-                                ui.label(&file.name);
-                                caption(ui, wlan::bytes(u64::from(file.size)));
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
-                                        let can_download = !self.transfer_busy()
-                                            && self.connecting.is_none()
-                                            && !self.refreshing;
-                                        let clicked = quiet_button(ui, tr("Download"), can_download)
-                                            .on_hover_text(tr(
-                                                "Save a copy of this file on this computer",
-                                            ))
-                                            .clicked();
-                                        if clicked && action.is_none() {
-                                            action = Some(Action::Download(file.clone()));
-                                        }
-                                    },
-                                );
-                            });
-                        }
-                    });
-            }
-        } else {
-            ui.label(tr("Connect to a printer to see its files."));
-        }
-
-        if let Some(download) = &self.downloading {
-            let value = if download.total > 0 {
-                (download.bytes as f32 / download.total as f32).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            ui.label(tr!("Saving “{name}”…", name = download.name));
-            ui.add(
-                egui::ProgressBar::new(value)
-                    .desired_width(ui.available_width())
-                    .desired_height(4.0)
-                    .corner_radius(2)
-                    .fill(p.accent)
-                    .animate(true),
-            );
         }
 
         crate::theme::hline(ui);
@@ -892,14 +750,14 @@ impl Panel {
                     && !self.transfer_busy()
                     && self.connecting.is_none()
                     && !self.refreshing;
-                if accent_button(ui, tr("Upload Files…"), can_upload).clicked() {
+                if accent_button(ui, tr("Upload Design"), can_upload)
+                    .on_hover_text(tr("Upload the design you are editing to the printer"))
+                    .clicked()
+                {
                     upload_clicked = true;
                 }
             });
         });
-        ui.label(tr(
-            "Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file.",
-        ));
 
         if let Some(upload) = &self.upload {
             let value = if upload.total > 0 {
@@ -930,11 +788,8 @@ impl Panel {
         if let Some(host) = do_connect {
             self.connect_to(&host);
         }
-        if do_refresh {
-            self.refresh();
-        }
         if upload_clicked && action.is_none() {
-            action = Some(Action::Upload);
+            action = Some(Action::UploadDesign);
         }
         action
     }
@@ -947,6 +802,7 @@ impl Panel {
         }
         let taken: Vec<String> = self.files.iter().map(|file| file.name.clone()).collect();
         let mut submit = false;
+        let mut override_existing = false;
         let mut cancel = false;
         let shown = {
             let Some(prompt) = self.conflict.as_mut() else {
@@ -962,7 +818,7 @@ impl Panel {
                         ConflictKind::Exists => (
                             tr("File Already on Printer"),
                             tr!(
-                                "“{name}” is already on the printer. Choose a different name to upload it. Existing files are never overwritten.",
+                                "“{name}” is already on the printer. Do you want to override it?",
                                 name = protocol::canonical_name(&prompt.original)
                             ),
                         ),
@@ -998,6 +854,7 @@ impl Panel {
                     let enter = field.has_focus()
                         && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     let mut clicked_upload = false;
+                    let mut clicked_override = false;
                     let mut clicked_cancel = false;
                     dialog::buttons(ui, |ui| {
                         if dialog::primary(ui, tr("Upload"), true).clicked() {
@@ -1006,7 +863,18 @@ impl Panel {
                         if dialog::secondary(ui, tr("Cancel")).clicked() {
                             clicked_cancel = true;
                         }
+                        if matches!(prompt.kind, ConflictKind::Exists) {
+                            dialog::apart(ui, |ui| {
+                                if dialog::secondary(ui, tr("Override")).clicked() {
+                                    clicked_override = true;
+                                }
+                            });
+                        }
                     });
+                    if clicked_override {
+                        prompt.error = None;
+                        override_existing = true;
+                    }
                     if clicked_upload || enter {
                         let candidate = prompt.target.trim().to_string();
                         let mut problem = None;
@@ -1033,13 +901,20 @@ impl Panel {
                 },
             )
         };
-        if shown.should_close() && !submit && !cancel {
+        if shown.should_close() && !submit && !override_existing && !cancel {
             cancel = true;
+        }
+        if override_existing
+            && let Some(prompt) = self.conflict.take()
+        {
+            let target = protocol::canonical_name(prompt.original.trim());
+            self.start_upload(prompt.path, target, true);
+            return;
         }
         if submit
             && let Some(prompt) = self.conflict.take()
         {
-            self.start_upload(prompt.path, prompt.target);
+            self.start_upload(prompt.path, prompt.target, false);
             return;
         }
         if cancel {
@@ -1067,37 +942,141 @@ impl Studio {
         let ctx = ui.ctx().clone();
         self.wlan.top_wisdom.poll(&ctx);
         let action = self.wlan.top_wisdom.ui(ui);
-        match action {
-            Some(Action::Download(file)) => {
-                let safe = file.name.replace(['/', '\\'], "_");
-                let safe = if safe.trim().is_empty() {
-                    "design.dst".to_string()
+        if matches!(action, Some(Action::UploadDesign)) {
+            self.top_wisdom_start_upload_design();
+        }
+        self.wlan.top_wisdom.conflict_dialog(&ctx);
+        self.top_wisdom_save_prompt(&ctx);
+    }
+
+    /// Upload Design was clicked: ask to save first when the open design has
+    /// unsaved changes, otherwise prepare and upload it now.
+    fn top_wisdom_start_upload_design(&mut self) {
+        if self.ed.modified {
+            self.wlan.top_wisdom.save_prompt = true;
+        } else {
+            self.top_wisdom_prepare_upload();
+        }
+    }
+
+    /// Ask whether to save the open design before uploading it.
+    fn top_wisdom_save_prompt(&mut self, ctx: &egui::Context) {
+        if !self.wlan.top_wisdom.save_prompt {
+            return;
+        }
+        enum Choice {
+            Save,
+            Cancel,
+            Skip,
+        }
+        let name = crate::tabs::shown_name(crate::tabs::display_name(&self.ed.doc));
+        let heading = tr!(
+            "Do you want to save the changes you made to “{name}”?",
+            name = name
+        );
+        let body = tr("Save it before uploading it to the printer.");
+        let mut choice = None;
+        let modal = dialog::show(
+            ctx,
+            egui::Id::unique("top-wisdom-save-prompt"),
+            dialog::Place::Center,
+            |ui| {
+                dialog::heading(ui, &heading);
+                dialog::body(ui, &body);
+                dialog::buttons(ui, |ui| {
+                    if dialog::primary(ui, tr("Save"), true).clicked() || dialog::enter(ui) {
+                        choice = Some(Choice::Save);
+                    }
+                    if dialog::secondary(ui, tr("Cancel")).clicked() {
+                        choice = Some(Choice::Cancel);
+                    }
+                    dialog::apart(ui, |ui| {
+                        if dialog::secondary(ui, tr("Upload Without Saving")).clicked() {
+                            choice = Some(Choice::Skip);
+                        }
+                    });
+                });
+            },
+        );
+        if modal.should_close() && choice.is_none() {
+            choice = Some(Choice::Cancel);
+        }
+        match choice {
+            Some(Choice::Save) => {
+                self.wlan.top_wisdom.save_prompt = false;
+                if self.ed.doc.path.is_some() {
+                    if self.save(None) {
+                        self.top_wisdom_prepare_upload();
+                    } else {
+                        self.wlan.top_wisdom.notice = Some(Notice::error(tr(
+                            "Couldn't save the design before uploading.",
+                        )));
+                    }
                 } else {
-                    safe
-                };
-                self.wlan.top_wisdom.set_download_target(file);
-                let mut request = crate::file_dialog::Request::save().file_name(safe);
-                if let Some(dir) = self.wlan.top_wisdom.last_dir() {
-                    request = request.directory(Some(dir));
+                    let default = format!(
+                        "{}.svg",
+                        if self.ed.doc.name.is_empty() {
+                            "design"
+                        } else {
+                            &self.ed.doc.name
+                        }
+                    );
+                    let req = crate::file_dialog::Request::save()
+                        .filter("SVG", &["svg"])
+                        .file_name(default)
+                        .directory(self.doc_dir());
+                    let tab = self.session.rec;
+                    self.file_dialog(
+                        req,
+                        crate::file_dialog::Then::TopWisdomSaveAndUpload { tab },
+                    );
                 }
-                self.file_dialog(request, crate::file_dialog::Then::TopWisdomDownload);
             }
-            Some(Action::Upload) => {
-                self.file_dialog(
-                    crate::file_dialog::Request::open().several(),
-                    crate::file_dialog::Then::TopWisdomUpload,
-                );
+            Some(Choice::Skip) => {
+                self.wlan.top_wisdom.save_prompt = false;
+                self.top_wisdom_prepare_upload();
+            }
+            Some(Choice::Cancel) => {
+                self.wlan.top_wisdom.save_prompt = false;
             }
             None => {}
         }
-        self.wlan.top_wisdom.conflict_dialog(&ctx);
+    }
+
+    /// Export the open design as DST in the temporary folder and queue it
+    /// for upload. The printer's file list is read only for conflict checks.
+    pub(crate) fn top_wisdom_prepare_upload(&mut self) {
+        if self.wlan.top_wisdom.selected.is_none() {
+            self.wlan.top_wisdom.notice = Some(Notice::error(tr(
+                "Connect to a printer before uploading the design.",
+            )));
+            return;
+        }
+        let file = upload_file_name(&self.ed.doc.name);
+        let dir = std::env::temp_dir().join("zigzag-top-wisdom");
+        if let Err(error) = std::fs::create_dir_all(&dir) {
+            self.wlan.top_wisdom.notice = Some(Notice::error(tr!(
+                "Couldn't upload the design: {error}",
+                error = error
+            )));
+            return;
+        }
+        let path = dir.join(file);
+        if let Err(error) = self.export_to("dst", &path) {
+            self.wlan.top_wisdom.notice = Some(Notice::error(tr!(
+                "Couldn't upload the design: {error}",
+                error = format!("{error:#}")
+            )));
+            return;
+        }
+        self.wlan.top_wisdom.upload_files(vec![path]);
     }
 
     /// Settings › Top Wisdom Connect: a summary and the way into the window.
     pub(crate) fn settings_top_wisdom(&mut self, ui: &mut egui::Ui) {
         crate::settings::group(ui, NAME, true);
         ui.label(tr(
-            "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222.",
+            "Upload designs to a Top Wisdom / RICOMA embroidery printer over the network on port 222.",
         ));
         ui.add_space(space::S);
         if let Some((host, status, _)) = self.wlan.top_wisdom.summary() {
@@ -1115,30 +1094,8 @@ impl Studio {
         }
         ui.add_space(space::S);
         ui.label(tr(
-            "Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it.",
+            "Top Wisdom Connect finds the printer on the local network or by IP address and uploads the design you're editing to it. If a file name already exists, it warns you and lets you override it or upload it under a new name.",
         ));
-    }
-
-    /// The file picker answered with one or more local files to upload.
-    pub(crate) fn top_wisdom_upload_files(&mut self, paths: Vec<PathBuf>) {
-        self.wlan.top_wisdom.upload_files(paths);
-    }
-
-    /// The save dialog answered for a remote file (`None`: cancelled).
-    pub(crate) fn top_wisdom_download_chosen(&mut self, path: Option<PathBuf>) {
-        let Some(file) = self.wlan.top_wisdom.take_download_target() else {
-            return;
-        };
-        let Some(path) = path else {
-            return;
-        };
-        let Some(host) = self.wlan.top_wisdom.selected_host().map(str::to_owned) else {
-            self.wlan.top_wisdom.notice = Some(Notice::error(tr(
-                "Choose a printer before downloading a file.",
-            )));
-            return;
-        };
-        self.wlan.top_wisdom.start_download(host, file, path);
     }
 }
 
@@ -1159,6 +1116,196 @@ mod tests {
         let path = dir.join(name);
         std::fs::write(&path, b"design").unwrap();
         path
+    }
+
+    #[test]
+    fn the_page_hides_the_printers_files() {
+        use egui_kittest::kittest::Queryable;
+        let mut panel = Panel::default();
+        panel.selected = Some("127.0.0.1".to_string());
+        panel.status = Some(PrinterStatus { file_count: 1, code: 1, info1: 0, info2: 0 });
+        panel.files = vec![remote("DESIGN.DST", 1)];
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(egui::Vec2::new(520.0, 760.0))
+            .build_ui_state(
+                |ui, panel: &mut Panel| {
+                    let ctx = ui.ctx().clone();
+                    let _ = panel.ui(ui);
+                    panel.conflict_dialog(&ctx);
+                },
+                panel,
+            );
+        h.run_steps(2);
+        assert!(h.query_by_label("Files on Printer").is_none());
+        assert!(h.query_by_label("DESIGN.DST").is_none());
+        assert!(h.query_by_label("Download").is_none());
+        assert!(h.query_by_label("Upload Design").is_some());
+    }
+
+    fn studio_with_design(name: &str) -> crate::app::Studio {
+        let mut s = crate::app::Studio::with_file(None, None);
+        s.ed.doc.name = name.into();
+        let r = s.run_tool(
+            "add_svg",
+            &serde_json::json!({ "svg": "<svg xmlns='http://www.w3.org/2000/svg'><rect x='-150' y='-100' width='300' height='200' fill='#c81e3c'/></svg>" }),
+        );
+        assert!(!r.is_error, "{r:?}");
+        s
+    }
+
+    fn upload_design_mock_server() -> (u16, std::thread::JoinHandle<Vec<u8>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        listener.set_nonblocking(true).unwrap();
+        let handle = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(10);
+
+            // First session: ask for status, then read the old listing.
+            let mut stream = accept_upload(&listener, deadline);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 2);
+            write_status(&mut stream, 0);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 12);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 8);
+            write_listing(&mut stream, &[]);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 5);
+            drop(stream);
+
+            let mut received = Vec::new();
+            loop {
+                let mut stream = accept_upload(&listener, deadline);
+                let (header, payload) = read_frame(&mut stream);
+                assert_eq!(u16::from_be_bytes([header[0], header[1]]), 0);
+                assert_eq!(&header[13..17], b"Rose");
+                assert_eq!(&header[21..24], b"dst");
+                received.extend_from_slice(&payload);
+                write_ack(&mut stream, &header);
+                let last = header[12] & 1 != 0;
+                drop(stream);
+                if last {
+                    break;
+                }
+            }
+
+            let size = received.len() as u32;
+            let mut stream = accept_upload(&listener, deadline);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 2);
+            write_status(&mut stream, 1);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 12);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 8);
+            write_listing(&mut stream, &[("ROSE.DST", 0, size)]);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 5);
+            received
+        });
+        (port, handle)
+    }
+
+    #[test]
+    fn upload_design_exports_the_open_design_and_notifies_when_done() {
+        let (port, server) = upload_design_mock_server();
+        let mut s = studio_with_design("Rose");
+        s.ed.modified = false;
+        s.wlan.top_wisdom.port = port;
+        s.wlan.top_wisdom.selected = Some("127.0.0.1".to_string());
+        s.wlan.top_wisdom.status =
+            Some(PrinterStatus { file_count: 0, code: 1, info1: 0, info2: 0 });
+        s.top_wisdom_prepare_upload();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            s.wlan.top_wisdom.poll(&egui::Context::default());
+            let panel = &s.wlan.top_wisdom;
+            if panel.upload.is_none()
+                && panel.conflict.is_none()
+                && panel.notice.as_ref().is_some_and(|n| n.kind == NoticeKind::Success)
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the upload did not finish: {:?}", panel.notice.as_ref().map(|n| n.text.clone()));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let bytes = server.join().unwrap();
+        assert!(bytes.len() > 512);
+        assert!(bytes.starts_with(b"LA:"), "the uploaded file must be a DST");
+        assert!(s.ed.doc.path.is_none(), "the open design must not be saved by uploading");
+        assert!(!s.ed.modified);
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("zigzag-top-wisdom"));
+    }
+
+    #[test]
+    fn save_prompt_saves_the_open_design_then_uploads_it() {
+        use egui_kittest::kittest::Queryable;
+        let (port, server) = upload_design_mock_server();
+        let mut s = studio_with_design("Rose");
+        let dir = std::env::temp_dir().join(format!("top-wisdom-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let svg_path = dir.join("Rose.svg");
+        s.ed.doc.path = Some(svg_path.clone());
+        s.ed.modified = true;
+        s.wlan.top_wisdom.port = port;
+        s.wlan.top_wisdom.selected = Some("127.0.0.1".to_string());
+        s.wlan.top_wisdom.status =
+            Some(PrinterStatus { file_count: 0, code: 1, info1: 0, info2: 0 });
+
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(egui::Vec2::new(520.0, 760.0))
+            .build_ui_state(
+                |ui, s: &mut crate::app::Studio| s.top_wisdom_panel(ui),
+                s,
+            );
+        h.run_steps(3);
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Upload Design")
+            .click();
+        h.run_steps(3);
+        assert!(h.state().wlan.top_wisdom.save_prompt);
+        assert!(h.state().wlan.top_wisdom.upload.is_none());
+        assert!(
+            h.query_by_label("Do you want to save the changes you made to “Rose”?")
+                .is_some(),
+            "the upload must ask to save the modified design first"
+        );
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Save")
+            .click();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            h.run_steps(1);
+            let panel = &h.state().wlan.top_wisdom;
+            if panel.save_prompt == false
+                && panel.upload.is_none()
+                && panel.conflict.is_none()
+                && panel.notice.as_ref().is_some_and(|n| n.kind == NoticeKind::Success)
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the upload did not finish: {:?}", panel.notice.as_ref().map(|n| n.text.clone()));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let bytes = server.join().unwrap();
+        assert!(bytes.len() > 512);
+        assert!(bytes.starts_with(b"LA:"));
+        let saved = std::fs::read_to_string(&svg_path).unwrap();
+        assert!(saved.contains("<svg"));
+        assert!(!h.state().ed.modified);
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("zigzag-top-wisdom"));
+    }
+
+    #[test]
+    fn an_empty_design_reports_an_upload_error() {
+        let mut s = crate::app::Studio::with_file(None, None);
+        s.wlan.top_wisdom.selected = Some("127.0.0.1".to_string());
+        s.top_wisdom_prepare_upload();
+        let notice = s.wlan.top_wisdom.notice.as_ref().expect("an error notice");
+        assert_eq!(notice.kind, NoticeKind::Error);
+        assert!(s.wlan.top_wisdom.upload.is_none());
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("zigzag-top-wisdom"));
     }
 
     #[test]
@@ -1437,6 +1584,114 @@ mod tests {
         server.join().unwrap();
         assert_eq!(h.state().files.len(), 2);
         assert!(h.state().files.iter().any(|f| f.name == "RENAMED.DST"));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    fn override_mock_server() -> (u16, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        listener.set_nonblocking(true).unwrap();
+        let handle = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(10);
+
+            // First session: ask for status, then read the old listing.
+            let mut stream = accept_upload(&listener, deadline);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 2);
+            write_status(&mut stream, 1);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 12);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 8);
+            write_listing(&mut stream, &[("DESIGN.DST", 0, 128)]);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 5);
+            drop(stream);
+
+            // The override sends the same name again on a fresh connection.
+            let mut received = Vec::new();
+            loop {
+                let mut stream = accept_upload(&listener, deadline);
+                let (header, payload) = read_frame(&mut stream);
+                assert_eq!(u16::from_be_bytes([header[0], header[1]]), 0);
+                assert_eq!(&header[13..19], b"design");
+                assert_eq!(&header[21..24], b"dst");
+                received.extend_from_slice(&payload);
+                write_ack(&mut stream, &header);
+                let last = header[12] & 1 != 0;
+                drop(stream);
+                if last {
+                    break;
+                }
+            }
+            assert_eq!(received, b"design");
+
+            // The refreshed listing shows the replaced file.
+            let mut stream = accept_upload(&listener, deadline);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 2);
+            write_status(&mut stream, 1);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 12);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 8);
+            write_listing(&mut stream, &[("DESIGN.DST", 0, 6)]);
+            let (header, _) = read_frame(&mut stream);
+            assert_eq!(u16::from_be_bytes([header[0], header[1]]), 5);
+        });
+        (port, handle)
+    }
+
+    #[test]
+    fn the_conflict_warning_can_override_the_existing_file() {
+        use egui_kittest::kittest::Queryable;
+        let (port, server) = override_mock_server();
+        let path = temp_file("override", "design.dst");
+        let mut panel = Panel::default();
+        panel.port = port;
+        panel.selected = Some("127.0.0.1".to_string());
+        panel.status = Some(PrinterStatus { file_count: 1, code: 1, info1: 0, info2: 0 });
+        panel.files = vec![remote("DESIGN.DST", 1)];
+        panel.upload_files(vec![path.clone()]);
+        assert!(panel.conflict.is_some());
+
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(egui::Vec2::new(520.0, 760.0))
+            .build_ui_state(
+                |ui, panel: &mut Panel| {
+                    let ctx = ui.ctx().clone();
+                    panel.poll(&ctx);
+                    let _ = panel.ui(ui);
+                    panel.conflict_dialog(&ctx);
+                },
+                panel,
+            );
+        h.run_steps(3);
+        assert!(h.state().conflict.is_some());
+        assert!(
+            h.query_by_label("“design.dst” is already on the printer. Do you want to override it?")
+                .is_some(),
+            "the warning must ask whether to override the existing file"
+        );
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Override")
+            .click();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            h.run_steps(1);
+            let panel = h.state();
+            if panel.conflict.is_none()
+                && panel.upload.is_none()
+                && panel.notice.as_ref().is_some_and(|n| n.kind == NoticeKind::Success)
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the override upload did not finish");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        server.join().unwrap();
+        assert_eq!(h.state().files.len(), 1);
+        assert_eq!(h.state().files[0].name, "DESIGN.DST");
+        assert_eq!(h.state().files[0].size, 6, "the list must show the replaced file");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

@@ -49,11 +49,11 @@ msgstr "Імпортувати…"
 msgid "Import Reference Image…"
 msgstr "Імпортувати зображення-зразок…"
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Закрити"
 
-#: src/studio/account.rs src/studio/commands.rs src/studio/patterns.rs src/studio/tabs.rs
+#: src/studio/account.rs src/studio/commands.rs src/studio/patterns.rs src/studio/tabs.rs src/studio/wlan/top_wisdom.rs
 msgid "Save"
 msgstr "Зберегти"
 
@@ -73,7 +73,7 @@ msgstr "Зберегти в хмарі"
 msgid "Share…"
 msgstr "Поширити…"
 
-#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs
+#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs src/studio/split_large.rs
 msgid "Export"
 msgstr "Експорт"
 
@@ -124,6 +124,10 @@ msgstr "Назви експортованих файлів…"
 #: src/studio/commands.rs
 msgid "Export Sizes…"
 msgstr "Експортувати розміри…"
+
+#: src/studio/commands.rs
+msgid "Split Large Design…"
+msgstr "Split Large Design…"
 
 #: src/studio/commands.rs src/studio/template_ui.rs
 msgid "Print"
@@ -1460,6 +1464,26 @@ msgstr "Прямокутник"
 #: src/studio/shapes.rs
 msgid "Ellipse"
 msgstr "Еліпс"
+
+#: src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
+msgstr "Трикутник"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Diamond"
+
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Heart"
+
+#: src/studio/shapes.rs
+msgid "Arrow"
+msgstr "Arrow"
+
+#: src/studio/shapes.rs
+msgid "Plus"
+msgstr "Plus"
 
 #: src/studio/shapes.rs
 msgid "Polygon"
@@ -3278,7 +3302,7 @@ msgstr "Закривати розриви"
 msgid "Breaks in an outline narrower than this are closed, so the fill stays inside"
 msgstr "Розриви контуру, вужчі за це, закриваються, щоб заповнення лишалося всередині"
 
-#: src/editor/tools/build_tools.rs
+#: src/editor/tools/build_tools.rs src/studio/split_large.rs
 msgid "Overlap"
 msgstr "Перекриття"
 
@@ -3896,6 +3920,26 @@ msgstr "Створено прямокутник ({what})."
 msgid "Drew an ellipse ({what})."
 msgstr "Створено еліпс ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew a triangle ({what})."
+msgstr "Drew a triangle ({what})."
+
+#: src/editor/tools/shapes.rs
+msgid "Drew a diamond ({what})."
+msgstr "Drew a diamond ({what})."
+
+#: src/editor/tools/shapes.rs
+msgid "Drew a heart ({what})."
+msgstr "Drew a heart ({what})."
+
+#: src/editor/tools/shapes.rs
+msgid "Drew an arrow ({what})."
+msgstr "Drew an arrow ({what})."
+
+#: src/editor/tools/shapes.rs
+msgid "Drew a plus sign ({what})."
+msgstr "Drew a plus sign ({what})."
+
 #, python-brace-format
 #: src/editor/tools/shapes.rs
 msgid "Drew a polygon ({what})."
@@ -4301,7 +4345,7 @@ msgstr "Немає папки для зберігання шрифтів"
 msgid "Adding fonts…"
 msgstr "Додавання шрифтів…"
 
-#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs
+#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs src/studio/split_large.rs
 msgid "it stopped before it was done"
 msgstr "процес зупинився до завершення"
 
@@ -5359,7 +5403,7 @@ msgstr "не вдалося прочитати"
 msgid "Too big to be a machine file."
 msgstr "Файл завеликий."
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/rehearse/live.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/list.rs src/studio/wlan/connect/setup.rs src/studio/wlan/top_wisdom.rs
+#: src/studio/browse.rs src/studio/library.rs src/studio/rehearse/live.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/list.rs src/studio/wlan/connect/setup.rs
 msgid "Refresh"
 msgstr "Оновити"
 
@@ -5490,7 +5534,7 @@ msgstr "Обмеження для виявлення проблемок у вс�
 msgid "usually {value}"
 msgstr "зазвичай {value}"
 
-#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/wlan/connect.rs
+#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/split_large.rs src/studio/wlan/connect.rs
 msgid "None chosen"
 msgstr "Не вибрано"
 
@@ -6105,7 +6149,7 @@ msgstr "Поруч"
 msgid "Differences"
 msgstr "Відмінності"
 
-#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/wlan.rs
+#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/wlan.rs
 msgid "Stop"
 msgstr "Зупинка"
 
@@ -7206,7 +7250,7 @@ msgstr "Кільця"
 msgid "Spiral"
 msgstr "Спіраль"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/split_large.rs
 msgid "Rows"
 msgstr "Ряди"
 
@@ -8401,7 +8445,7 @@ msgstr "Відповідних шрифтів немає"
 msgid "Download · {details}"
 msgstr "Download · {details}"
 
-#: src/studio/font_explorer.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan/top_wisdom.rs
+#: src/studio/font_explorer.rs src/studio/trace_ui/models.rs src/studio/update.rs
 msgid "Download"
 msgstr "Завантажити"
 
@@ -10138,7 +10182,7 @@ msgstr "Візерунок"
 msgid "Choose a simpler drawing at least {size} across."
 msgstr "Виберіть простіший малюнок розміром щонайменше {size}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs src/studio/split_large.rs
 msgid "Choose…"
 msgstr "Вибрати…"
 
@@ -10234,7 +10278,7 @@ msgstr "Оригінальний візерунок змінився. Скори
 msgid "Pattern updated in {design}."
 msgstr "Візерунок оновлено в {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/split_large.rs
 msgid "Folder"
 msgstr "Папка"
 
@@ -10251,7 +10295,7 @@ msgid "New Folder…"
 msgstr "Нова папка…"
 
 #, python-brace-format
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/split_large.rs
 msgid "Wrote {n} file"
 msgid_plural "Wrote {n} files"
 msgstr[0] "Записано файлів: {n}"
@@ -10342,7 +10386,7 @@ msgstr[0] "Імен: {n}"
 msgstr[1] "Імен: {n}"
 msgstr[2] "Імен: {n}"
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
+#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Формат"
 
@@ -10359,11 +10403,11 @@ msgid "The files go here, each named after its name"
 msgstr "Папка для збереження файлів, кожен із яких матиме назву відповідно до імені"
 
 #, python-brace-format
-#: src/studio/personalise.rs src/studio/sizes.rs
+#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
 msgid "Exported {n} of {total}"
 msgstr "Експортовано {n} із {total}"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/split_large.rs
 msgid "{n} file in the folder will be replaced"
 msgid_plural "{n} files in the folder will be replaced"
 msgstr[0] "Буде замінено файлів у папці: {n}"
@@ -10393,7 +10437,7 @@ msgid "Widest: {name}"
 msgstr "Найширше ім’я: {name}"
 
 #, python-brace-format
-#: src/studio/personalise.rs src/studio/sizes.rs
+#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
 msgid "Not written: {error}"
 msgstr "Не записано: {error}"
 
@@ -11091,10 +11135,6 @@ msgstr "Відкликання доступу негайно припиняє д
 #: src/studio/settings.rs
 msgid "Back and forth"
 msgstr "Туди й назад"
-
-#: src/studio/settings.rs
-msgid "Triangle"
-msgstr "Трикутник"
 
 #: src/studio/settings.rs
 msgid "Settings"
@@ -12618,7 +12658,7 @@ msgstr "{n} хв"
 msgid "{what}: {before} to {after}"
 msgstr "{what}: {before} → {after}"
 
-#: src/studio/sizes.rs
+#: src/studio/sizes.rs src/studio/split_large.rs
 msgid "Stopped: nothing was written"
 msgstr "Зупинено: нічого не записано"
 
@@ -12751,6 +12791,59 @@ msgstr "У дизайні немає проблем, які потребують
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Редагування групи {group}. Для виходу натисніть Esc або двічі клацніть на вільній ділянці полотна."
+
+#: src/studio/split_large.rs
+msgid "Stopped: {n} file was written"
+msgid_plural "Stopped: {n} files were written"
+msgstr[0] "Stopped: {n} file was written"
+msgstr[1] "Stopped: {n} files were written"
+msgstr[2] "Stopped: {n} files were written"
+
+#: src/studio/split_large.rs
+msgid "{n} empty tile left out"
+msgid_plural "{n} empty tiles left out"
+msgstr[0] "{n} empty tile left out"
+msgstr[1] "{n} empty tiles left out"
+msgstr[2] "{n} empty tiles left out"
+
+#: src/studio/split_large.rs
+msgid "The design has no stitches to split."
+msgstr "The design has no stitches to split."
+
+#: src/studio/split_large.rs
+msgid "Split Large Design"
+msgstr "Split Large Design"
+
+#: src/studio/split_large.rs
+msgid "One machine file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
+msgstr "One machine file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
+
+#: src/studio/split_large.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr "Стовпці"
+
+#: src/studio/split_large.rs
+msgid "The files go here, named with their row and column"
+msgstr "The files go here, named with their row and column"
+
+#: src/studio/split_large.rs
+msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
+msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
+
+#: src/studio/split_large.rs
+msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
+msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
+
+#: src/studio/split_large.rs
+msgid "Can't split: {error}"
+msgstr "Can't split: {error}"
+
+#: src/studio/split_large.rs
+msgid "Exported {n} split file to {folder}"
+msgid_plural "Exported {n} split files to {folder}"
+msgstr[0] "Exported {n} split file to {folder}"
+msgstr[1] "Exported {n} split files to {folder}"
+msgstr[2] "Exported {n} split files to {folder}"
 
 #: src/studio/start_end.rs
 msgid "Pick"
@@ -12963,10 +13056,6 @@ msgid "in"
 msgstr "в"
 
 #: src/studio/swatches.rs
-msgid "Columns"
-msgstr "Стовпці"
-
-#: src/studio/swatches.rs
 msgid "columns"
 msgstr "стовпцях"
 
@@ -13063,7 +13152,7 @@ msgid "All open documents"
 msgstr "Усі відкриті документи"
 
 #, python-brace-format
-#: src/studio/tabs.rs
+#: src/studio/tabs.rs src/studio/wlan/top_wisdom.rs
 msgid "Do you want to save the changes you made to “{name}”?"
 msgstr "Зберегти зміни в документі «{name}»?"
 
@@ -15179,10 +15268,6 @@ msgid "Printer status {code}"
 msgstr "Printer status {code}"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "{n} files"
-msgstr "{n} files"
-
-#: src/studio/wlan/top_wisdom.rs
 msgid "Enter a file name."
 msgstr "Enter a file name."
 
@@ -15211,12 +15296,8 @@ msgid "Couldn't start the refresh: {error}"
 msgstr "Couldn't start the refresh: {error}"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Couldn't start the download: {error}"
-msgstr "Couldn't start the download: {error}"
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Connect to a printer before uploading files."
-msgstr "Connect to a printer before uploading files."
+msgid "Connect to a printer before uploading the design."
+msgstr "Connect to a printer before uploading the design."
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't read the name of {path}"
@@ -15235,14 +15316,6 @@ msgid "Couldn't read the printer's files: {error}"
 msgstr "Couldn't read the printer's files: {error}"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Saved {name} to {path}"
-msgstr "Saved {name} to {path}"
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Couldn't save {name}: {error}"
-msgstr "Couldn't save {name}: {error}"
-
-#: src/studio/wlan/top_wisdom.rs
 msgid "Uploaded {name} to the printer"
 msgstr "Uploaded {name} to the printer"
 
@@ -15251,8 +15324,8 @@ msgid "Couldn't upload {name}: {error}"
 msgstr "Couldn't upload {name}: {error}"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it."
-msgstr "Find a Top Wisdom / RICOMA printer on port 222, download files from it, or upload files to it."
+msgid "Find a Top Wisdom / RICOMA printer on port 222 and upload the design you're editing to it."
+msgstr "Find a Top Wisdom / RICOMA printer on port 222 and upload the design you're editing to it."
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Printer"
@@ -15291,44 +15364,20 @@ msgid "No printers found on port 222. Check that the printer is on and on this n
 msgstr "No printers found on port 222. Check that the printer is on and on this network, or enter its IP address above."
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Files on Printer"
-msgstr "Files on Printer"
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Read the printer's file list again"
-msgstr "Read the printer's file list again"
-
-#: src/studio/wlan/top_wisdom.rs
 msgid "Connected to {host} · {status}"
 msgstr "Connected to {host} · {status}"
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "No files on the printer."
-msgstr "No files on the printer."
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Save a copy of this file on this computer"
-msgstr "Save a copy of this file on this computer"
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Connect to a printer to see its files."
-msgstr "Connect to a printer to see its files."
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Saving “{name}”…"
-msgstr "Saving “{name}”…"
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Upload to Printer"
 msgstr "Upload to Printer"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Upload Files…"
-msgstr "Upload Files…"
+msgid "Upload Design"
+msgstr "Upload Design"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file."
-msgstr "Conflicts are never overwritten: if a name is already on the printer, Top Wisdom Connect shows a warning and asks you to rename the file."
+msgid "Upload the design you are editing to the printer"
+msgstr "Upload the design you are editing to the printer"
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Uploading “{name}”…"
@@ -15343,8 +15392,8 @@ msgid "File Already on Printer"
 msgstr "File Already on Printer"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "“{name}” is already on the printer. Choose a different name to upload it. Existing files are never overwritten."
-msgstr "“{name}” is already on the printer. Choose a different name to upload it. Existing files are never overwritten."
+msgid "“{name}” is already on the printer. Do you want to override it?"
+msgstr "“{name}” is already on the printer. Do you want to override it?"
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Rename File"
@@ -15363,6 +15412,10 @@ msgid "Upload"
 msgstr "Upload"
 
 #: src/studio/wlan/top_wisdom.rs
+msgid "Override"
+msgstr "Override"
+
+#: src/studio/wlan/top_wisdom.rs
 msgid "That name is already on the printer. Choose another."
 msgstr "That name is already on the printer. Choose another."
 
@@ -15371,8 +15424,24 @@ msgid "Upload cancelled."
 msgstr "Upload cancelled."
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222."
-msgstr "Manage the files on a Top Wisdom / RICOMA embroidery printer over the network on port 222."
+msgid "Save it before uploading it to the printer."
+msgstr "Save it before uploading it to the printer."
+
+#: src/studio/wlan/top_wisdom.rs
+msgid "Upload Without Saving"
+msgstr "Upload Without Saving"
+
+#: src/studio/wlan/top_wisdom.rs
+msgid "Couldn't save the design before uploading."
+msgstr "Couldn't save the design before uploading."
+
+#: src/studio/wlan/top_wisdom.rs
+msgid "Couldn't upload the design: {error}"
+msgstr "Couldn't upload the design: {error}"
+
+#: src/studio/wlan/top_wisdom.rs
+msgid "Upload designs to a Top Wisdom / RICOMA embroidery printer over the network on port 222."
+msgstr "Upload designs to a Top Wisdom / RICOMA embroidery printer over the network on port 222."
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Checking the printer…"
@@ -15387,12 +15456,8 @@ msgid "Open Top Wisdom Connect…"
 msgstr "Open Top Wisdom Connect…"
 
 #: src/studio/wlan/top_wisdom.rs
-msgid "Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."
-msgstr "Top Wisdom Connect finds the printer on the local network or by IP address, reads its file list, downloads files from it, and uploads files to it. If a file name already exists, it warns you and asks you to rename it."
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Choose a printer before downloading a file."
-msgstr "Choose a printer before downloading a file."
+msgid "Top Wisdom Connect finds the printer on the local network or by IP address and uploads the design you're editing to it. If a file name already exists, it warns you and lets you override it or upload it under a new name."
+msgstr "Top Wisdom Connect finds the printer on the local network or by IP address and uploads the design you're editing to it. If a file name already exists, it warns you and lets you override it or upload it under a new name."
 
 #: src/studio/wlan.rs
 msgid "Ejecting…"
