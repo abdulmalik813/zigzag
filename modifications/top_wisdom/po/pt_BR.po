@@ -3939,6 +3939,11 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "oval"
 
+#: src/editor/machines.rs
+msgctxt "hoop"
+msgid "rounded"
+msgstr "rounded"
+
 #: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "Personalizado"
@@ -7964,7 +7969,7 @@ msgstr "Largura extra por lado; os cetins encolhem mais do que o desenhado"
 msgid "Layout"
 msgstr "Disposição"
 
-#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Forma"
 
@@ -7972,7 +7977,7 @@ msgstr "Forma"
 msgid "Echo"
 msgstr "Eco"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgid "Circle"
 msgstr "Círculo"
 
@@ -9654,7 +9659,7 @@ msgstr "Não foi possível adicionar um contorno: {error}"
 msgid "Round Corners"
 msgstr "Arredondar cantos"
 
-#: src/studio/layout.rs src/studio/lettering.rs src/studio/shapes.rs
+#: src/studio/layout.rs src/studio/lettering.rs src/studio/settings.rs src/studio/shapes.rs
 msgid "Radius"
 msgstr "Raio"
 
@@ -10386,6 +10391,10 @@ msgstr "Suas máquinas"
 #: src/studio/machines.rs
 msgid "Other"
 msgstr "Outra"
+
+#: src/studio/machines.rs
+msgid "{size} · rounded (R{radius})"
+msgstr "{size} · rounded (R{radius})"
 
 #: src/studio/machines.rs
 msgid "{source} Sewn from ZigZag."
@@ -11706,6 +11715,14 @@ msgstr "Aparência"
 msgid "Checks"
 msgstr "Verificações"
 
+#: src/studio/settings.rs src/studio/teach.rs
+msgid "Square"
+msgstr "Quadrado"
+
+#: src/studio/settings.rs
+msgid "Rounded square"
+msgstr "Rounded square"
+
 #: src/studio/settings.rs
 msgid "Default: {name}"
 msgstr "Padrão: {name}"
@@ -11931,12 +11948,36 @@ msgid "New documents start in the chosen hoop."
 msgstr "Novos documentos começam no bastidor escolhido."
 
 #: src/studio/settings.rs
+msgid "Shape of the hoop's sewing field"
+msgstr "Shape of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "Diameter"
+msgstr "Diameter"
+
+#: src/studio/settings.rs
+msgid "Diameter of the hoop's sewing field"
+msgstr "Diameter of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop diameter"
+msgstr "New hoop diameter"
+
+#: src/studio/settings.rs
 msgid "New hoop width"
 msgstr "Largura do novo bastidor"
 
 #: src/studio/settings.rs
 msgid "New hoop height"
 msgstr "Altura do novo bastidor"
+
+#: src/studio/settings.rs
+msgid "Corner radius of the hoop's sewing field"
+msgstr "Corner radius of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop radius"
+msgstr "New hoop radius"
 
 #: src/studio/settings.rs
 msgid "Add Hoop"
@@ -14053,10 +14094,6 @@ msgstr "Bons bordados!"
 #: src/studio/teach.rs
 msgid "As the window"
 msgstr "Como a janela"
-
-#: src/studio/teach.rs
-msgid "Square"
-msgstr "Quadrado"
 
 #: src/studio/teach.rs
 msgid "Portrait"

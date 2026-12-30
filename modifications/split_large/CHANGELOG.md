@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.40 — 2026-12-30
+
+- **Machine hoops** in Settings › Machines can now be added as a square,
+  rounded square or circle. Choose the shape, type its size, and for a rounded
+  square its corner radius. Rounded and round hoops appear in the Hoop menu
+  with their shape named.
+
 ## 0.1.39 — 2026-12-30
 
 - **Linux downloads are back:** releases now include the x86-64 Linux tarball

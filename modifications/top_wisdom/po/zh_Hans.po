@@ -3924,6 +3924,11 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "椭圆形"
 
+#: src/editor/machines.rs
+msgctxt "hoop"
+msgid "rounded"
+msgstr "rounded"
+
 #: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "自定"
@@ -7874,7 +7879,7 @@ msgstr "每侧额外的宽度；缎纹绣出来会比绘制的窄"
 msgid "Layout"
 msgstr "布局"
 
-#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "形状"
 
@@ -7882,7 +7887,7 @@ msgstr "形状"
 msgid "Echo"
 msgstr "回声"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgid "Circle"
 msgstr "圆形"
 
@@ -9549,7 +9554,7 @@ msgstr "无法添加轮廓：{error}"
 msgid "Round Corners"
 msgstr "圆角"
 
-#: src/studio/layout.rs src/studio/lettering.rs src/studio/shapes.rs
+#: src/studio/layout.rs src/studio/lettering.rs src/studio/settings.rs src/studio/shapes.rs
 msgid "Radius"
 msgstr "半径"
 
@@ -10275,6 +10280,10 @@ msgstr "你的机器"
 #: src/studio/machines.rs
 msgid "Other"
 msgstr "其他"
+
+#: src/studio/machines.rs
+msgid "{size} · rounded (R{radius})"
+msgstr "{size} · rounded (R{radius})"
 
 #: src/studio/machines.rs
 msgid "{source} Sewn from ZigZag."
@@ -11571,6 +11580,14 @@ msgstr "外观"
 msgid "Checks"
 msgstr "检查"
 
+#: src/studio/settings.rs src/studio/teach.rs
+msgid "Square"
+msgstr "正方形"
+
+#: src/studio/settings.rs
+msgid "Rounded square"
+msgstr "Rounded square"
+
 #: src/studio/settings.rs
 msgid "Default: {name}"
 msgstr "默认：{name}"
@@ -11796,12 +11813,36 @@ msgid "New documents start in the chosen hoop."
 msgstr "新文稿使用所选的绣框。"
 
 #: src/studio/settings.rs
+msgid "Shape of the hoop's sewing field"
+msgstr "Shape of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "Diameter"
+msgstr "Diameter"
+
+#: src/studio/settings.rs
+msgid "Diameter of the hoop's sewing field"
+msgstr "Diameter of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop diameter"
+msgstr "New hoop diameter"
+
+#: src/studio/settings.rs
 msgid "New hoop width"
 msgstr "新绣框宽度"
 
 #: src/studio/settings.rs
 msgid "New hoop height"
 msgstr "新绣框高度"
+
+#: src/studio/settings.rs
+msgid "Corner radius of the hoop's sewing field"
+msgstr "Corner radius of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop radius"
+msgstr "New hoop radius"
 
 #: src/studio/settings.rs
 msgid "Add Hoop"
@@ -13903,10 +13944,6 @@ msgstr "祝你刺绣愉快！"
 #: src/studio/teach.rs
 msgid "As the window"
 msgstr "与窗口相同"
-
-#: src/studio/teach.rs
-msgid "Square"
-msgstr "正方形"
 
 #: src/studio/teach.rs
 msgid "Portrait"

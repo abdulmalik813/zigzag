@@ -3924,6 +3924,11 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "타원형"
 
+#: src/editor/machines.rs
+msgctxt "hoop"
+msgid "rounded"
+msgstr "rounded"
+
 #: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "사용자 지정"
@@ -7874,7 +7879,7 @@ msgstr "한쪽당 추가 폭. 새틴은 그린 것보다 좁게 당겨집니다"
 msgid "Layout"
 msgstr "배치"
 
-#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "모양"
 
@@ -7882,7 +7887,7 @@ msgstr "모양"
 msgid "Echo"
 msgstr "에코"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgid "Circle"
 msgstr "원"
 
@@ -9549,7 +9554,7 @@ msgstr "윤곽선을 추가할 수 없습니다: {error}"
 msgid "Round Corners"
 msgstr "모퉁이 둥글게"
 
-#: src/studio/layout.rs src/studio/lettering.rs src/studio/shapes.rs
+#: src/studio/layout.rs src/studio/lettering.rs src/studio/settings.rs src/studio/shapes.rs
 msgid "Radius"
 msgstr "반경"
 
@@ -10275,6 +10280,10 @@ msgstr "내 자수기"
 #: src/studio/machines.rs
 msgid "Other"
 msgstr "기타"
+
+#: src/studio/machines.rs
+msgid "{size} · rounded (R{radius})"
+msgstr "{size} · rounded (R{radius})"
 
 #: src/studio/machines.rs
 msgid "{source} Sewn from ZigZag."
@@ -11571,6 +11580,14 @@ msgstr "모양"
 msgid "Checks"
 msgstr "검사"
 
+#: src/studio/settings.rs src/studio/teach.rs
+msgid "Square"
+msgstr "정사각형"
+
+#: src/studio/settings.rs
+msgid "Rounded square"
+msgstr "Rounded square"
+
 #: src/studio/settings.rs
 msgid "Default: {name}"
 msgstr "기본값: {name}"
@@ -11796,12 +11813,36 @@ msgid "New documents start in the chosen hoop."
 msgstr "새 문서는 선택한 자수틀로 시작합니다."
 
 #: src/studio/settings.rs
+msgid "Shape of the hoop's sewing field"
+msgstr "Shape of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "Diameter"
+msgstr "Diameter"
+
+#: src/studio/settings.rs
+msgid "Diameter of the hoop's sewing field"
+msgstr "Diameter of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop diameter"
+msgstr "New hoop diameter"
+
+#: src/studio/settings.rs
 msgid "New hoop width"
 msgstr "새 자수틀 폭"
 
 #: src/studio/settings.rs
 msgid "New hoop height"
 msgstr "새 자수틀 높이"
+
+#: src/studio/settings.rs
+msgid "Corner radius of the hoop's sewing field"
+msgstr "Corner radius of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop radius"
+msgstr "New hoop radius"
 
 #: src/studio/settings.rs
 msgid "Add Hoop"
@@ -13903,10 +13944,6 @@ msgstr "즐거운 자수 되세요!"
 #: src/studio/teach.rs
 msgid "As the window"
 msgstr "창과 같게"
-
-#: src/studio/teach.rs
-msgid "Square"
-msgstr "정사각형"
 
 #: src/studio/teach.rs
 msgid "Portrait"

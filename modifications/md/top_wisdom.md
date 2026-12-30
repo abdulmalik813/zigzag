@@ -166,6 +166,9 @@ Changed files (full copies, overlaid on the upstream files):
 - `modifications/top_wisdom/src/studio/settings.rs`
   - adds `Section::TopWisdom` (label “Top Wisdom Connect”, in `Section::ALL`)
   - draws `Studio::settings_top_wisdom` in the settings pane
+  - (`hoop_shapes` now owns the combined `src/studio/settings.rs` copy and
+    keeps these changes on top.)
+
 Shared file, owned by `split_large`:
 
 - `src/studio/file_dialog.rs` keeps the Top Wisdom handlers:

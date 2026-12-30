@@ -14,6 +14,7 @@ mod_names=(
   overlay_system
   start_end
   top_wisdom
+  hoop_shapes
   google_fonts
   fork_updates
   more_shapes

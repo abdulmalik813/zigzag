@@ -3936,6 +3936,11 @@ msgctxt "hoop"
 msgid "oval"
 msgstr ""
 
+#: src/editor/machines.rs
+msgctxt "hoop"
+msgid "rounded"
+msgstr ""
+
 #: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr ""
@@ -7961,7 +7966,7 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr ""
 
@@ -7969,7 +7974,7 @@ msgstr ""
 msgid "Echo"
 msgstr ""
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgid "Circle"
 msgstr ""
 
@@ -9651,7 +9656,7 @@ msgstr ""
 msgid "Round Corners"
 msgstr ""
 
-#: src/studio/layout.rs src/studio/lettering.rs src/studio/shapes.rs
+#: src/studio/layout.rs src/studio/lettering.rs src/studio/settings.rs src/studio/shapes.rs
 msgid "Radius"
 msgstr ""
 
@@ -10382,6 +10387,10 @@ msgstr ""
 
 #: src/studio/machines.rs
 msgid "Other"
+msgstr ""
+
+#: src/studio/machines.rs
+msgid "{size} · rounded (R{radius})"
 msgstr ""
 
 #: src/studio/machines.rs
@@ -11702,6 +11711,14 @@ msgstr ""
 msgid "Checks"
 msgstr ""
 
+#: src/studio/settings.rs src/studio/teach.rs
+msgid "Square"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Rounded square"
+msgstr ""
+
 #: src/studio/settings.rs
 msgid "Default: {name}"
 msgstr ""
@@ -11927,11 +11944,35 @@ msgid "New documents start in the chosen hoop."
 msgstr ""
 
 #: src/studio/settings.rs
+msgid "Shape of the hoop's sewing field"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Diameter"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Diameter of the hoop's sewing field"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "New hoop diameter"
+msgstr ""
+
+#: src/studio/settings.rs
 msgid "New hoop width"
 msgstr ""
 
 #: src/studio/settings.rs
 msgid "New hoop height"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Corner radius of the hoop's sewing field"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "New hoop radius"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -14048,10 +14089,6 @@ msgstr ""
 
 #: src/studio/teach.rs
 msgid "As the window"
-msgstr ""
-
-#: src/studio/teach.rs
-msgid "Square"
 msgstr ""
 
 #: src/studio/teach.rs

@@ -3939,6 +3939,11 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "oval"
 
+#: src/editor/machines.rs
+msgctxt "hoop"
+msgid "rounded"
+msgstr "rounded"
+
 #: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "Özel"
@@ -7964,7 +7969,7 @@ msgstr "Her yana ek genişlik; satenler çizildiğinden daha dar çekilir"
 msgid "Layout"
 msgstr "Yerleşim"
 
-#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Şekil"
 
@@ -7972,7 +7977,7 @@ msgstr "Şekil"
 msgid "Echo"
 msgstr "Yankı"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgid "Circle"
 msgstr "Daire"
 
@@ -9654,7 +9659,7 @@ msgstr "Anahat eklenemedi: {error}"
 msgid "Round Corners"
 msgstr "Köşeleri Yuvarla"
 
-#: src/studio/layout.rs src/studio/lettering.rs src/studio/shapes.rs
+#: src/studio/layout.rs src/studio/lettering.rs src/studio/settings.rs src/studio/shapes.rs
 msgid "Radius"
 msgstr "Yarıçap"
 
@@ -10386,6 +10391,10 @@ msgstr "Makineleriniz"
 #: src/studio/machines.rs
 msgid "Other"
 msgstr "Diğer"
+
+#: src/studio/machines.rs
+msgid "{size} · rounded (R{radius})"
+msgstr "{size} · rounded (R{radius})"
 
 #: src/studio/machines.rs
 msgid "{source} Sewn from ZigZag."
@@ -11706,6 +11715,14 @@ msgstr "Görünüm"
 msgid "Checks"
 msgstr "Denetimler"
 
+#: src/studio/settings.rs src/studio/teach.rs
+msgid "Square"
+msgstr "Kare"
+
+#: src/studio/settings.rs
+msgid "Rounded square"
+msgstr "Rounded square"
+
 #: src/studio/settings.rs
 msgid "Default: {name}"
 msgstr "Varsayılan: {name}"
@@ -11931,12 +11948,36 @@ msgid "New documents start in the chosen hoop."
 msgstr "Yeni belgeler seçilen kasnakla başlar."
 
 #: src/studio/settings.rs
+msgid "Shape of the hoop's sewing field"
+msgstr "Shape of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "Diameter"
+msgstr "Diameter"
+
+#: src/studio/settings.rs
+msgid "Diameter of the hoop's sewing field"
+msgstr "Diameter of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop diameter"
+msgstr "New hoop diameter"
+
+#: src/studio/settings.rs
 msgid "New hoop width"
 msgstr "Yeni kasnak genişliği"
 
 #: src/studio/settings.rs
 msgid "New hoop height"
 msgstr "Yeni kasnak yüksekliği"
+
+#: src/studio/settings.rs
+msgid "Corner radius of the hoop's sewing field"
+msgstr "Corner radius of the hoop's sewing field"
+
+#: src/studio/settings.rs
+msgid "New hoop radius"
+msgstr "New hoop radius"
 
 #: src/studio/settings.rs
 msgid "Add Hoop"
@@ -14053,10 +14094,6 @@ msgstr "Keyifli nakışlar!"
 #: src/studio/teach.rs
 msgid "As the window"
 msgstr "Pencere gibi"
-
-#: src/studio/teach.rs
-msgid "Square"
-msgstr "Kare"
 
 #: src/studio/teach.rs
 msgid "Portrait"
