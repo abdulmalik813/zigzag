@@ -40,6 +40,17 @@ together with the original split feature.
   - Tile contents, clipping, trimming, row/column naming and skipping empty
     tiles are unchanged. Each tile's middle is still the origin used by its
     machine files.
+- **Machine files** (PES, DST, EXP, JEF, VP3 and PEC) also carry alignment
+  marks: each is one removable 2 mm straight stitch, sewn first in the first
+  thread color and trimmed before the design. Every tile of a split with more
+  than one tile gets a mark at its own top-left corner (a diagonal stitch
+  down-right), and gets a mark at the top-left corner of each non-empty right
+  or below neighbour (a vertical stitch down for a right neighbour, a
+  horizontal stitch right for a below neighbour). Every mark starts at that
+  corner and stays inside the tile; marks in neighbouring tiles meet at the
+  shared corner when the tiles are hooped. A mark is left out if its tile is
+  too small to hold the 2 mm stitch from that corner. A single-tile split has
+  no marks, and PDF pages are unchanged.
 - **Folder** starts with a `{design} split` folder beside the design (or in
   the last export folder). **Choose…** changes it. The folder is made when
   export starts.
@@ -84,6 +95,16 @@ together with the original split feature.
 - Because the files are ordinary machine files cut from the planned stitches,
   the result works with every writer and with designs made from shapes, text,
   manual stitches or machine files.
+- Machine alignment marks are added only in `write` to a copy of the tile
+  design, never in `tile_design` or PDF tile sheets. `write` computes
+  `filled_tiles` once and shares it with the machine marks and the PDF
+  next-start marks, so tile occupancy is not clipped again for each
+  neighbour. The marks are prepended to the first block's runs with trims
+  between marks and before the original first run, so the block count, thread
+  colors, VP3 threads, applique steps and design stitches are unchanged. The
+  machine writer's usual tie-in and tie-off locks apply to each mark; the
+  mark path itself stays inside the tile, and `mark_stitch` leaves a mark out
+  when the tile has no room for its full 2 mm length.
 - PDF tiles use the existing single-page PDF sheet writer
   (`formats::pdf::Sheet`). `split::write` sends the `pdf` extension to
   `safe_write::write` instead of a machine writer. PDF page header/footer text
@@ -114,12 +135,19 @@ Overlay folder: `modifications/split_large/`
 
 This folder also owns the shared combined copies of `src/core.rs`,
 `src/studio/main.rs` and `src/studio/file_dialog.rs`, which keep start_end's
-and top_wisdom's changes on top.
+and top_wisdom's changes on top. `src/studio/app.rs`, `docs/studio.md` and
+`CHANGELOG.md` are shared with `canvas_cursor`, whose copies keep this
+modification's changes on top.
 
 - `src/split.rs` (new): grid planning, clipping, tile designs and writing;
-  `tile_sheet` and helpers (`mm_label`, `pdf_caption`, `next_start_marks`)
-  build a `formats::pdf::Sheet` for a tile. Tests cover the grid and PDF
-  tiles: page scale, borders, next-start marks, dots and empty tiles.
+  `mark_stitch` and `add_alignment_marks` add the removable machine marks,
+  `filled_tiles` finds which tiles have stitches once, and `Plan::index` and
+  `Plan::tile` look up grid tiles. `tile_sheet` with helpers (`mm_label`,
+  `pdf_caption`, `next_start_marks`) builds a `formats::pdf::Sheet` for a
+  tile. Tests cover the grid, the machine mark geometry, tiny tiles, empty
+  neighbours and 1x1 splits, and a written PES file's mark runs and trims,
+  plus PDF tiles: page scale, borders, next-start marks, dots and empty
+  tiles.
 - `src/core.rs`: adds `pub mod split` (on top of start_end's `start_end`).
 - `src/studio/split_large.rs` (new): the window, worker export, folder
   choice and `export_split` tool, with the 1 mm default, `split_formats()`
@@ -135,18 +163,22 @@ and top_wisdom's changes on top.
 - `src/studio/template_ui.rs`: the export-menu test includes the new action.
 - `src/studio/teach.rs`: the new action is treated as a file/document action,
   not carried out on a lesson's copy.
-- `src/studio/tools.rs`: `export_split` schema with 1 mm default and `pdf`
-  format, destructive hint, choices exclusion and dispatch.
+- `src/studio/tools.rs`: `export_split` schema with 1 mm default, `pdf`
+  format and the removable machine alignment stitches, destructive hint,
+  choices exclusion and dispatch.
 - `src/studio/guide.rs`: the by-hand guide entry for `export_split` with the
-  1 mm default and PDF template pages.
+  1 mm default, PDF template pages and the removable machine alignment
+  stitches.
 - `src/studio/agent.rs`, `src/studio/agent_turn.rs`: `export_split` is shown
   as a saving action with the other export tools.
-- `docs/agents.md`: describes `export_split` with the 1 mm default and PDF.
-- `docs/studio.md`: describes **Export › Split Large Design…**, the PDF
-  template pages and the 1 mm default.
+- `docs/agents.md`: describes `export_split` with the 1 mm default, PDF and
+  the removable machine alignment stitches.
+- `docs/studio.md`: describes **Export › Split Large Design…**, the machine
+  alignment stitches, the PDF template pages and the 1 mm default.
 - `CHANGELOG.md`: keeps the fork release entries on top of upstream's
-  changelog, including 0.1.37 (PDF templates and 1 mm default overlap);
-  root `CHANGELOG.md` matches it.
+  changelog, including 0.1.37 (PDF templates, 1 mm default overlap and
+  removable machine alignment stitches); root `CHANGELOG.md` matches it when
+  the overlay is applied.
 - Shared catalogs `modifications/top_wisdom/po/*.po` and `zigzag.pot`:
   updated with the split strings; `modifications/md/top_wisdom.md` notes the
   catalog updates.
@@ -176,7 +208,8 @@ New entries in the shared catalogs:
 With all overlays applied:
 
 - `cargo test --locked --features gui,connect-direct --lib split::tests::` —
-  10 passed.
+  13 passed (including the machine alignment stitch geometry, tiny tiles,
+  empty neighbours and a written PES file's mark runs and trims).
 - `cargo test --locked --features gui,connect-direct --bin zigzag-studio
   split_large::tests::` — 6 passed.
 - `cargo test --locked --features gui,connect-direct --bin zigzag-studio

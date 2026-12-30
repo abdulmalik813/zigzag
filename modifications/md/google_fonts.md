@@ -234,8 +234,9 @@ list membership. `Previews::poll()` also drops finished thumbnails for a
 stale `faces_rev`. The filtered list and scroll offset therefore stay put
 while families download.
 
-The changelog line is in `modifications/split_large/CHANGELOG.md`, because
-the split_large overlay is the final combined `CHANGELOG.md` copy.
+The changelog line is in `modifications/canvas_cursor/CHANGELOG.md`, the
+final combined `CHANGELOG.md` copy. The `src/studio/lettering.rs` copy there
+keeps the Google Fonts changes on top.
 
 Checks run with the overlays applied:
 

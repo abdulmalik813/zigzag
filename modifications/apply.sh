@@ -18,6 +18,7 @@ mod_names=(
   fork_updates
   more_shapes
   split_large
+  canvas_cursor
   reliable_tests
 )
 

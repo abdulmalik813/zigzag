@@ -12,6 +12,13 @@
 //! hooped at its middle, the pattern lines up. Threads, stitch order and
 //! trims between runs are kept as planned.
 //!
+//! Machine tiles also carry removable alignment stitches (2 mm each): one at
+//! the tile's own top-left corner when the split has more than one tile, and
+//! one at the top-left corner of each non-empty right or below neighbour.
+//! Each stitch starts at that corner and runs into the tile, is sewn first in
+//! the first thread color and is trimmed before the design. A mark is left
+//! out if its tile is too small to hold the 2 mm stitch from that corner.
+//!
 //! With `pdf` as the extension, each tile is a to-scale template page: a
 //! single-line border round the tile, the stitches in their thread colours,
 //! and a square with an X on the previous tile where the next tile starts
@@ -76,6 +83,21 @@ impl Plan {
     pub fn tile_size(&self) -> (f64, f64) {
         self.tiles.first().map_or((0.0, 0.0), |t| (t.width(), t.height()))
     }
+
+    /// The index of the tile at `row` and `col` in [`Plan::tiles`].
+    fn index(&self, row: usize, col: usize) -> Option<usize> {
+        self.tiles.iter().position(|t| t.row == row && t.col == col)
+    }
+
+    /// The tile at `row` and `col`, if it is part of this plan.
+    fn tile(&self, row: usize, col: usize) -> Option<&Tile> {
+        self.index(row, col).map(|i| &self.tiles[i])
+    }
+}
+
+/// Which tiles of `plan` have stitches inside them (only those get a file).
+fn filled_tiles(design: &Design, plan: &Plan) -> Vec<bool> {
+    plan.tiles.iter().map(|t| tile_design(design, t).is_some()).collect()
 }
 
 /// What writing the tiles came to.
@@ -209,8 +231,9 @@ pub fn tile_design(design: &Design, tile: &Tile) -> Option<Design> {
 }
 
 /// Write one file for each tile into `folder`, named [`file_name`]. `ext` is a
-/// machine format, or `pdf` for a to-scale template page. A tile with no
-/// stitches is skipped. `progress` is called with (tiles done, tiles in all)
+/// machine format, or `pdf` for a to-scale template page. Machine tiles get
+/// the removable alignment stitches from [`add_alignment_marks`]. A tile with
+/// no stitches is skipped. `progress` is called with (tiles done, tiles in all)
 /// after each tile, and `stop` is checked before each tile.
 pub fn write(
     design: &Design,
@@ -225,13 +248,14 @@ pub fn write(
     std::fs::create_dir_all(folder).with_context(|| format!("making {}", folder.display()))?;
     ensure!(folder.is_dir(), "{} isn't a folder", folder.display());
     let total = plan.tiles.len();
+    let filled = filled_tiles(design, plan);
     let mut out = Outcome::default();
     for tile in &plan.tiles {
         if stop.load(Ordering::Relaxed) {
             out.stopped = true;
             return Ok(out);
         }
-        let Some(part) = tile_design(design, tile) else {
+        let Some(mut part) = tile_design(design, tile) else {
             out.skipped += 1;
             progress(out.written + out.skipped, total);
             continue;
@@ -239,11 +263,12 @@ pub fn write(
         let name = file_name(stem, ext, tile.row + 1, tile.col + 1);
         let path = folder.join(&name);
         if ext.eq_ignore_ascii_case("pdf") {
-            let bytes = pdf::write(&tile_sheet(&part, design, plan, tile, stem));
+            let bytes = pdf::write(&tile_sheet(&part, plan, tile, stem, &filled));
             crate::safe_write::write(&path, &bytes)
                 .with_context(|| format!("writing {}", path.display()))?;
             out.files.push(path);
         } else {
+            add_alignment_marks(&mut part, plan, tile, &filled);
             let made = crate::formats::write_file_with(&part, ext, opt, &path)
                 .with_context(|| format!("writing {}", path.display()))?;
             out.files.push(made.into_iter().next().unwrap_or(path));
@@ -252,6 +277,66 @@ pub fn write(
         progress(out.written + out.skipped, total);
     }
     Ok(out)
+}
+
+/// Length of one machine alignment stitch, in millimetres.
+const MARK_STITCH_MM: f64 = 2.0;
+
+/// One straight alignment stitch from `at` along unit direction `dir`, if the
+/// tile has room for its full [`MARK_STITCH_MM`] length. Keeping it wholly
+/// inside the tile keeps tiles that fill their hoop valid.
+fn mark_stitch(at: P, dir: P, room: f64) -> Option<Run> {
+    let len = MARK_STITCH_MM * 10.0;
+    (room + 1e-9 >= len).then(|| Run {
+        pts: vec![at, at + dir * len],
+        trim_before: true,
+    })
+}
+
+/// Add removable alignment stitches to a machine tile: one at its own top-left
+/// corner when the split has more than one tile (diagonal down-right), one at
+/// the top-left corner of a non-empty right neighbour (vertical down), and one
+/// at the top-left corner of a non-empty below neighbour (horizontal right).
+/// Each starts at its corner and stays inside the tile. The stitches
+/// go at the front of the first block (using its first thread color), with
+/// trims between them, and the original first run trims after them.
+fn add_alignment_marks(part: &mut Design, plan: &Plan, tile: &Tile, filled: &[bool]) {
+    let filled_at = |row: usize, col: usize| plan.index(row, col).is_some_and(|i| filled[i]);
+    let center = tile.center();
+    let diag = std::f64::consts::FRAC_1_SQRT_2;
+    let mut marks = Vec::new();
+    if plan.tiles.len() > 1
+        && let Some(mark) = mark_stitch(
+            tile.min - center,
+            P::new(diag, diag),
+            tile.width().min(tile.height()) / diag,
+        )
+    {
+        marks.push(mark);
+    }
+    if let Some(next) = plan.tile(tile.row, tile.col + 1)
+        && filled_at(next.row, next.col)
+        && let Some(mark) = mark_stitch(next.min - center, P::new(0.0, 1.0), tile.height())
+    {
+        marks.push(mark);
+    }
+    if let Some(next) = plan.tile(tile.row + 1, tile.col)
+        && filled_at(next.row, next.col)
+        && let Some(mark) = mark_stitch(next.min - center, P::new(1.0, 0.0), tile.width())
+    {
+        marks.push(mark);
+    }
+    let Some(block) = part.blocks.first_mut() else {
+        return;
+    };
+    if marks.is_empty() {
+        return;
+    }
+    if let Some(first) = block.runs.first_mut() {
+        first.trim_before = true;
+    }
+    marks.append(&mut block.runs);
+    block.runs = marks;
 }
 
 /// The part of a run inside the rectangle `min`–`max`, as one or more runs.
@@ -413,9 +498,9 @@ fn next_start_marks(c: P) -> [Mark; 3] {
 /// The to-scale template page for one tile: custom page size, so a print at
 /// actual size has the tile's real dimensions. Stitches are mapped at
 /// 0.1 mm per design unit; the tile's middle is the page's drawing center.
-/// `all` is the whole design, used to leave out marks for an empty neighbour
-/// (no file is written for a tile with no stitches).
-fn tile_sheet(part: &Design, all: &Design, plan: &Plan, tile: &Tile, stem: &str) -> Sheet {
+/// `filled` says which tiles have stitches, to leave out marks for an empty
+/// neighbour (no file is written for a tile with no stitches).
+fn tile_sheet(part: &Design, plan: &Plan, tile: &Tile, stem: &str, filled: &[bool]) -> Sheet {
     let tw = tile.width() / 10.0;
     let th = tile.height() / 10.0;
     let width_mm = (tw + 2.0 * PDF_MARGIN_MM).max(PDF_MIN_WIDTH_MM);
@@ -460,18 +545,17 @@ fn tile_sheet(part: &Design, all: &Design, plan: &Plan, tile: &Tile, stem: &str)
     // A square with an X centred on the next tile's starting point, drawn on
     // this tile. The next tile's top-left corner lies in the overlap strip.
     // Only a neighbour that gets a file is marked.
-    for next in [
-        plan.tiles.iter().find(|t| t.row == tile.row && t.col == tile.col + 1),
-        plan.tiles.iter().find(|t| t.row == tile.row + 1 && t.col == tile.col),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        if tile_design(all, next).is_some() {
-            let local = next.min - tile.center();
-            let c = middle + P::new(local.x / 10.0, local.y / 10.0);
-            marks.extend(next_start_marks(c));
+    for (row, col) in [(tile.row, tile.col + 1), (tile.row + 1, tile.col)] {
+        let Some(index) = plan.index(row, col) else {
+            continue;
+        };
+        if !filled[index] {
+            continue;
         }
+        let next = &plan.tiles[index];
+        let local = next.min - tile.center();
+        let c = middle + P::new(local.x / 10.0, local.y / 10.0);
+        marks.extend(next_start_marks(c));
     }
     let title = format!(
         "{stem} · R{}C{} · {} × {} mm",
@@ -730,13 +814,20 @@ mod tests {
         assert!(!out.stopped);
         assert_eq!(*calls.borrow(), vec![(1, 4), (2, 4), (3, 4), (4, 4)]);
         assert_eq!(out.files.len(), 4);
-        for (r, c) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
+        for (r, c, marks) in [(1, 1, 3), (1, 2, 2), (2, 1, 2), (2, 2, 1)] {
             let name = file_name("Rose", "pes", r, c);
             let path = dir.join(&name);
             assert!(path.is_file(), "{name}");
             let bytes = std::fs::read(&path).unwrap();
             let read = read_stitch_file(&bytes, "pes").unwrap();
             assert!(!read.blocks.is_empty(), "{name} has stitches");
+            // Each mark is a separate run at the front of the first block,
+            // with a trim before it, and the design run is trimmed after the
+            // last mark. The red line is one run in every tile.
+            let first = &read.blocks[0];
+            assert_eq!(first.runs.len(), marks + 1, "{name}: {marks} marks and the red line");
+            assert!(!first.trims[0], "{name}: first mark starts without a trim");
+            assert!(first.trims[1..].iter().all(|&trim| trim), "{name}: marks and design are trimmed");
         }
         // Stopping first leaves every tile unwritten.
         stop.store(true, Ordering::Relaxed);
@@ -748,6 +839,129 @@ mod tests {
         assert!(out.files.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&dir2);
+    }
+
+    #[test]
+    fn machine_tiles_get_removable_alignment_stitches_at_shared_corners() {
+        let d = two_colour_design();
+        let p = plan(&d, Split { rows: 2, cols: 2, overlap_mm: 1.0 }).unwrap();
+        let filled = filled_tiles(&d, &p);
+        let len = MARK_STITCH_MM * 10.0;
+        let diag = std::f64::consts::FRAC_1_SQRT_2;
+        let at = |r: usize, c: usize| -> Tile { p.tiles[r * 2 + c] };
+        let mut total_marks = 0;
+        for (r, c) in [(0usize, 0usize), (0, 1), (1, 0), (1, 1)] {
+            let tile = at(r, c);
+            let before = tile_design(&d, &tile).unwrap();
+            let original_runs = before.blocks[0].runs.clone();
+            let blocks_before = before.blocks.len();
+            let color_before = before.blocks[0].color;
+            let mut part = before;
+            add_alignment_marks(&mut part, &p, &tile, &filled);
+            let center = tile.center();
+            let (tw, th) = (tile.width() / 2.0, tile.height() / 2.0);
+            let mut expected = Vec::new();
+            // Every tile of a split has its own top-left corner mark.
+            let from = tile.min - center;
+            expected.push((from, from + P::new(diag, diag) * len));
+            if c == 0 {
+                let next = at(r, c + 1);
+                let from = next.min - center;
+                expected.push((from, from + P::new(0.0, 1.0) * len));
+            }
+            if r == 0 {
+                let next = at(r + 1, c);
+                let from = next.min - center;
+                expected.push((from, from + P::new(1.0, 0.0) * len));
+            }
+            assert_eq!(part.blocks.len(), blocks_before);
+            assert_eq!(part.blocks[0].color, color_before);
+            let marks = &part.blocks[0].runs[..expected.len()];
+            for (mark, (from, to)) in marks.iter().zip(&expected) {
+                assert!(mark.trim_before, "each mark is sewn as its own removable stitch");
+                assert_eq!(mark.pts.len(), 2);
+                assert!(mark.pts[0].dist(*from) < 1e-6, "{:?} vs {:?}", mark.pts[0], from);
+                assert!(mark.pts[1].dist(*to) < 1e-6, "{:?} vs {:?}", mark.pts[1], to);
+                assert!((mark.pts[0].dist(mark.pts[1]) - len).abs() < 1e-6);
+                for &pt in &mark.pts {
+                    assert!(
+                        pt.x >= -tw - 1e-6 && pt.x <= tw + 1e-6 && pt.y >= -th - 1e-6 && pt.y <= th + 1e-6,
+                        "the mark stays inside the tile: {pt:?}"
+                    );
+                }
+            }
+            let rest = &part.blocks[0].runs[expected.len()..];
+            assert_eq!(rest.len(), original_runs.len());
+            assert!(rest[0].trim_before, "the design is trimmed from the last mark");
+            assert_eq!(rest[0].pts, original_runs[0].pts);
+            for (got, want) in rest.iter().zip(&original_runs).skip(1) {
+                assert_eq!(got.pts, want.pts);
+                assert_eq!(got.trim_before, want.trim_before);
+            }
+            total_marks += expected.len();
+        }
+        assert_eq!(total_marks, 8);
+    }
+
+    #[test]
+    fn machine_alignment_marks_keep_the_own_corner_and_skip_empty_neighbours() {
+        let d = Design {
+            name: "Dots".into(),
+            blocks: vec![Block {
+                color: [0, 120, 0],
+                runs: vec![
+                    Run { pts: vec![P::new(-100.0, -100.0)], trim_before: false },
+                    Run { pts: vec![P::new(100.0, 100.0)], trim_before: false },
+                ],
+            }],
+            ..Default::default()
+        };
+        let p = plan(&d, Split { rows: 2, cols: 2, overlap_mm: 0.5 }).unwrap();
+        let filled = filled_tiles(&d, &p);
+        assert_eq!(filled, vec![true, false, false, true]);
+        for index in [0usize, 3] {
+            let tile = p.tiles[index];
+            let before = tile_design(&d, &tile).unwrap();
+            let original = before.blocks[0].runs.clone();
+            let mut part = before;
+            add_alignment_marks(&mut part, &p, &tile, &filled);
+            // Only the tile's own top-left mark: both edge neighbours are
+            // empty, and no file is made for them.
+            assert_eq!(part.blocks[0].runs.len(), original.len() + 1);
+            let mark = &part.blocks[0].runs[0];
+            assert_eq!(mark.pts[0], tile.min - tile.center());
+            assert!((mark.pts[0].dist(mark.pts[1]) - MARK_STITCH_MM * 10.0).abs() < 1e-6);
+            let rest = &part.blocks[0].runs[1..];
+            assert!(rest[0].trim_before);
+            for (got, want) in rest.iter().zip(&original) {
+                assert_eq!(got.pts, want.pts);
+            }
+            for (got, want) in rest.iter().zip(&original).skip(1) {
+                assert_eq!(got.trim_before, want.trim_before);
+            }
+        }
+        // A single-tile split has no alignment marks at all.
+        let single = plan(&d, Split { rows: 1, cols: 1, overlap_mm: 0.0 }).unwrap();
+        let tile = single.tiles[0];
+        let before = tile_design(&d, &tile).unwrap();
+        let original = before.blocks[0].runs.clone();
+        let mut part = before;
+        let filled = filled_tiles(&d, &single);
+        add_alignment_marks(&mut part, &single, &tile, &filled);
+        assert_eq!(part.blocks[0].runs.len(), original.len());
+        for (got, want) in part.blocks[0].runs.iter().zip(&original) {
+            assert_eq!(got.pts, want.pts);
+            assert_eq!(got.trim_before, want.trim_before);
+        }
+    }
+
+    #[test]
+    fn alignment_marks_are_left_out_when_a_tile_is_too_small() {
+        let at = P::new(0.0, 0.0);
+        let right = P::new(1.0, 0.0);
+        assert!(mark_stitch(at, right, MARK_STITCH_MM * 10.0 - 0.1).is_none());
+        let mark = mark_stitch(at, right, MARK_STITCH_MM * 10.0).unwrap();
+        assert_eq!(mark.pts, vec![at, P::new(MARK_STITCH_MM * 10.0, 0.0)]);
     }
 
     #[test]
@@ -765,10 +979,11 @@ mod tests {
         let (tw, th) = (p.tile_size().0 / 10.0, p.tile_size().1 / 10.0);
         assert!(p.tile_size().0 <= 110.0, "tile fits with 1 mm overlap");
         let mut checked = 0;
+        let filled = filled_tiles(&d, &p);
         for tile in &p.tiles {
             let tile = *tile;
             let part = tile_design(&d, &tile).unwrap();
-            let sheet = tile_sheet(&part, &d, &p, &tile, "Rose");
+            let sheet = tile_sheet(&part, &p, &tile, "Rose", &filled);
             let width = (tw + 20.0).max(100.0);
             assert!((sheet.width_mm - width).abs() < 1e-9);
             assert!((sheet.height_mm - (th + 36.0)).abs() < 1e-9);
@@ -872,7 +1087,7 @@ mod tests {
         assert_eq!(checked, 4);
         // The last tile has no right or below neighbour, so it has no next-start mark.
         let last = *p.tiles.last().unwrap();
-        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &d, &p, &last, "Rose");
+        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &p, &last, "Rose", &filled);
         assert!(sheet
             .marks
             .iter()
@@ -927,8 +1142,9 @@ mod tests {
         // A dot becomes a filled circle. The top-left tile's right and below
         // neighbours are empty, so it has no next-start marks despite not
         // being the last tile in the grid.
+        let filled = filled_tiles(&d, &p);
         let first = p.tiles[0];
-        let sheet = tile_sheet(&tile_design(&d, &first).unwrap(), &d, &p, &first, "Dots");
+        let sheet = tile_sheet(&tile_design(&d, &first).unwrap(), &p, &first, "Dots", &filled);
         let dots: Vec<_> = sheet
             .marks
             .iter()
@@ -940,7 +1156,7 @@ mod tests {
             .iter()
             .all(|m| !matches!(m, Mark::Line { width_mm, .. } if (*width_mm - PDF_MARK_MM).abs() < 1e-9)));
         let last = p.tiles[3];
-        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &d, &p, &last, "Dots");
+        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &p, &last, "Dots", &filled);
         assert_eq!(
             sheet
                 .marks
