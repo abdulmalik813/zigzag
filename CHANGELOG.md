@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.37 — 2026-12-30
+
+- **Split Large Design** defaults to a 1 mm overlap and offers **PDF**: each
+  tile is written as a to-scale template page with a single-line border round
+  the tile, the stitches in their thread colors, and a square with an X on the
+  previous tile where the next tile starts. Agents can use `export_split` with
+  `"format": "pdf"`; `overlap_mm` defaults to 1.
+
 ## 0.1.36 — 2026-12-30
 
 - **Freebuff CLI:** the **MCP** status panel now has **Open Freebuff** and

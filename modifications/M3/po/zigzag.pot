@@ -13462,7 +13462,7 @@ msgid "Split Large Design"
 msgstr ""
 
 #: src/studio/split_large.rs
-msgid "One machine file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
+msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr ""
 
 #: src/studio/split_large.rs src/studio/swatches.rs
@@ -13471,6 +13471,10 @@ msgstr ""
 
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
+msgstr ""
+
+#: src/studio/split_large.rs
+msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 msgstr ""
 
 #: src/studio/split_large.rs
