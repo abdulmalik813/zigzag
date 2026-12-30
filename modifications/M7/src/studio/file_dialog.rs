@@ -51,6 +51,8 @@ pub(crate) enum Then {
     Place,
     ImportReference,
     ImportPattern,
+    /// Images to go with the Agent's prompt.
+    AttachToAgent,
     SaveAs {
         tab: u32,
         after: crate::tabs::AfterSave,
@@ -294,6 +296,7 @@ impl Studio {
                 | Then::ExportsFolder
                 | Then::BrowseFolder
                 | Then::TopWisdomSaveAndUpload { .. }
+                | Then::AttachToAgent
         ) && let Some(path) = self.teach.file.take()
         {
             return self.file_taken(then, Some(path), None);
@@ -396,10 +399,17 @@ impl Studio {
 
     /// The panel closed, with what was chosen in it (several, where the
     /// request says so).
-    fn files_chosen(&mut self, then: Then, mut paths: Vec<PathBuf>, status: Option<String>) {
+    pub(crate) fn files_chosen(&mut self, then: Then, mut paths: Vec<PathBuf>, status: Option<String>) {
         if then == Then::AddFonts && paths.len() > 1 {
             self.chooser_closed(status);
             return self.add_fonts(paths);
+        }
+        if then == Then::AttachToAgent && paths.len() > 1 {
+            self.chooser_closed(status);
+            for path in &paths {
+                self.attach_file(path);
+            }
+            return;
         }
         self.file_chosen(then, paths.pop(), status);
     }
@@ -414,6 +424,7 @@ impl Studio {
             && !matches!(
                 then,
                 Then::LessonVideo
+                    | Then::AttachToAgent
                     | Then::ExportsFolder
                     | Then::BrowseFolder
                     | Then::AddFonts
@@ -453,6 +464,7 @@ impl Studio {
                 | Then::ExportsFolder
                 | Then::BrowseFolder
                 | Then::AddFonts
+                | Then::AttachToAgent
                 | Then::ImportPattern
                 | Then::ImportLimits
                 | Then::ExportLimits
@@ -470,6 +482,9 @@ impl Studio {
             Then::Place => self.place_svg(&path),
             Then::ImportReference => self.import_reference(path),
             Then::AddFonts => self.add_fonts(vec![path]),
+            Then::AttachToAgent => {
+                self.attach_file(&path);
+            }
             Then::SaveAs { tab, after } => {
                 // The picker may have outlived the tab. Never save a
                 // different design to its destination or close that tab.
