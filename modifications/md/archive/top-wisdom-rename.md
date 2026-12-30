@@ -28,11 +28,11 @@ This change ships in version 0.1.30; see `packaging/releases/0.1.30.md`.
 - Widget IDs and thread names use `top-wisdom-*`. Temp files use
   `.top-wisdom-part` and `.top-wisdom-old`, and test temp folders use
   `top-wisdom-*`.
-- The overlay copies in `modifications/M3` and `modifications/M3` were
-  renamed to match. The `modifications/M3/po` catalogs were also updated so no
-  file in the repo keeps the old name. Empty directories in
-  `modifications/M1` were removed.
-- `modifications/md/M3.md` use the new names.
+- The overlay copies in `modifications/top_wisdom` were renamed to match.
+  The `modifications/top_wisdom/po` catalogs were also updated so no file in
+  the repo keeps the old name. Empty directories in
+  `modifications/overlay_system` were removed.
+- `modifications/md/top_wisdom.md` uses the new names.
   `packaging/releases/0.1.29.md` no longer mentions the old name.
 
 ## Verification

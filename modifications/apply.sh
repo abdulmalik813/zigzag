@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Copy the modification folders (modifications/M1, M2, ...) into the repo,
-# check them, or restore the original files.
+# Copy the modification folders into the repo, check them, or restore the
+# original files.
 # Run from anywhere; the repo root is found from this script's location.
 set -euo pipefail
 
@@ -9,14 +9,42 @@ cd "$root"
 mods="modifications"
 mode="${1:-apply}"
 
+# Modification folders in apply order. Later folders override earlier ones.
+mod_names=(
+  overlay_system
+  start_end
+  top_wisdom
+  google_fonts
+  fork_updates
+  more_shapes
+  split_large
+  reliable_tests
+)
+
 shopt -s nullglob
 
 mod_dirs() {
-  local d
-  for d in "$mods"/M*/; do
-    [ -d "$d" ] && printf '%s\n' "${d%/}"
-  done | sort -V
+  local name d
+  for name in "${mod_names[@]}"; do
+    d="$mods/$name"
+    if [ -d "$d" ]; then
+      printf '%s\n' "$d"
+    fi
+  done
 }
+
+# A folder in modifications/ that is not in mod_names would be skipped.
+for d in "$mods"/*/; do
+  name="$(basename "$d")"
+  [ "$name" = "md" ] && continue
+  case " ${mod_names[*]} " in
+    *" $name "*) ;;
+    *)
+      echo "Modification folder not in apply order: $d" >&2
+      exit 1
+      ;;
+  esac
+done
 
 all_files() {
   local d
@@ -29,7 +57,7 @@ all_files() {
 rel_path() {
   local p="$1"
   p="${p#modifications/}"
-  p="${p#M*/}"
+  p="${p#*/}"
   printf '%s\n' "$p"
 }
 

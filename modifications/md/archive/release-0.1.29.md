@@ -4,7 +4,7 @@
 
 Version 0.1.28 is already published, so the release-on-push workflow skips
 it. This bumps the version to 0.1.29 so the Top Wisdom Connect rename and
-the printer search fix from `M3.md` publish as a new release.
+the printer search fix from `top_wisdom.md` publish as a new release.
 
 These files are changed directly in the repository, not in an overlay
 folder. Release on push reads `Cargo.toml` before any overlay is applied,
