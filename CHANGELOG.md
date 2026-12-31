@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.41 — 2026-12-31
+
+- **File › Export › Split Large Design…** now opens a preview of each tile in
+  stitch order before writing anything. Choose a tile to inspect its picture,
+  row and column, stitch count and thread colors; files are written only when
+  **Export** is clicked.
+- **Print Template** now splits a design that is too big for one page across
+  several pages, with an **Overlap** setting (default 1 mm). Each split page
+  marks the design's start point (from Start & End, or the first stitch) with
+  a cross.
+
 ## 0.1.40 — 2026-12-30
 
 - **Machine hoops** in Settings › Machines can now be added as a square,

@@ -288,11 +288,13 @@ pub struct Prefs {
     /// stitch limits format (see `zigzag::limits`).
     pub limits: zigzag::limits::Limits,
     pub limits_name: Option<String>,
-    /// File › Print › Template: the margin, paper and colour or black and
-    /// white last saved with.
+    /// File › Print › Template: the margin, paper, colour or black and
+    /// white, split option and overlap last saved with.
     pub template_margin_mm: f64,
     pub template_paper: zigzag::formats::template::Paper,
     pub template_colors: bool,
+    pub template_split: bool,
+    pub template_overlap_mm: f64,
     /// Font Explorer: how much of the room its preview takes, of what it
     /// shares with the list. None until the bar between them is moved.
     pub font_preview_share: Option<f32>,
@@ -358,6 +360,8 @@ impl Default for Prefs {
             template_margin_mm: zigzag::formats::template::MARGIN_DEFAULT_MM,
             template_paper: zigzag::formats::template::Paper::A4,
             template_colors: true,
+            template_split: true,
+            template_overlap_mm: zigzag::formats::template::OVERLAP_DEFAULT_MM,
             font_preview_share: None,
             path: None,
         }
@@ -558,6 +562,15 @@ impl Prefs {
             .map(|share| share as f32);
         if let Some(on) = v["template_colors"].as_bool() {
             p.template_colors = on;
+        }
+        if let Some(on) = v["template_split"].as_bool() {
+            p.template_split = on;
+        }
+        if let Some(mm) = v["template_overlap_mm"]
+            .as_f64()
+            .filter(|mm| (0.0..=zigzag::formats::template::OVERLAP_MAX_MM).contains(mm))
+        {
+            p.template_overlap_mm = mm;
         }
         if let Some(keys) = v["zoom_keys"].as_array() {
             for (k, n) in p.zoom_keys.iter_mut().zip(keys) {
@@ -782,6 +795,8 @@ impl Prefs {
             "template_colors": self.template_colors,
         });
         // (On its own: `json!` takes no more than it has.)
+        v["template_split"] = self.template_split.into();
+        v["template_overlap_mm"] = self.template_overlap_mm.into();
         if THEMES {
             v["theme"] = self.theme.clone().into();
             v["day_theme"] = self.day_theme.clone().into();

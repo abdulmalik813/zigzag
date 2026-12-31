@@ -4281,7 +4281,7 @@ msgstr "Fermer les trous"
 msgid "Breaks in an outline narrower than this are closed, so the fill stays inside"
 msgstr "Les coupures du contour plus étroites que ceci sont fermées, pour que le remplissage reste à l’intérieur"
 
-#: src/editor/tools/build_tools.rs src/studio/split_large.rs
+#: src/editor/tools/build_tools.rs src/studio/split_large.rs src/studio/template_ui.rs
 msgid "Overlap"
 msgstr "Chevauchement"
 
@@ -6289,7 +6289,7 @@ msgstr "Afficher dans l’Explorateur"
 msgid "Show in Folder"
 msgstr "Afficher dans le dossier"
 
-#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
+#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} point"
@@ -11618,7 +11618,7 @@ msgstr "Les versions de l’agent s’affichent ici au fur et à mesure."
 msgid "Copy (make a transformed copy)"
 msgstr "Copier (créer une copie transformée)"
 
-#: src/studio/rotate.rs
+#: src/studio/rotate.rs src/studio/split_large.rs
 msgid "Preview"
 msgstr "Aperçu"
 
@@ -13495,6 +13495,18 @@ msgid "PDF writes a to-scale template page for each tile: a single-line border, 
 msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
+msgid "Stitch order"
+msgstr "Stitch order"
+
+#: src/studio/split_large.rs
+msgid "Stitch order {order} of {total}"
+msgstr "Stitch order {order} of {total}"
+
+#: src/studio/split_large.rs
+msgid "Row {row} · Column {col}"
+msgstr "Row {row} · Column {col}"
+
+#: src/studio/split_large.rs
 msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
 msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
 
@@ -14338,12 +14350,32 @@ msgid "Doesn't fit on {paper} with the required ruler."
 msgstr "Ne tient pas sur du papier {paper} avec la règle requise."
 
 #: src/studio/template_ui.rs
+msgid "The overlap must be between 0 and {max} mm."
+msgstr "The overlap must be between 0 and {max} mm."
+
+#: src/studio/template_ui.rs
+msgid "The design is too large to split across pages."
+msgstr "The design is too large to split across pages."
+
+#: src/studio/template_ui.rs
 msgid "Letter"
 msgstr "Letter"
 
 #: src/studio/template_ui.rs
 msgid "Print Template"
 msgstr "Imprimer le gabarit"
+
+#: src/studio/template_ui.rs
+msgid "Previous page"
+msgstr "Previous page"
+
+#: src/studio/template_ui.rs
+msgid "Page {page} of {total}"
+msgstr "Page {page} of {total}"
+
+#: src/studio/template_ui.rs
+msgid "Next page"
+msgstr "Next page"
 
 #: src/studio/template_ui.rs
 msgid "Margin"
@@ -14360,6 +14392,14 @@ msgstr "Couleur"
 #: src/studio/template_ui.rs
 msgid "Black & White"
 msgstr "Noir et blanc"
+
+#: src/studio/template_ui.rs
+msgid "Pages"
+msgstr "Pages"
+
+#: src/studio/template_ui.rs
+msgid "Split across pages"
+msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."

@@ -16,6 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use zigzag::design::Design;
+use zigzag::geom::P;
 use zigzag::formats::ExportOptions;
 use zigzag::hoop::Hoop;
 use zigzag::split::{self, Plan, Split};
@@ -59,6 +60,26 @@ pub struct SplitWindow {
     upload_after: bool,
     /// Exported tile files with the short names the printer can hold.
     pending_upload: Option<Vec<(PathBuf, String)>>,
+    /// The tile chosen in the preview, as an index in `previews`.
+    pub selected: usize,
+    previews: Vec<PreviewTile>,
+    preview_key: Option<(usize, usize, u64, &'static str)>,
+    large_preview: Option<(usize, usize, egui::TextureHandle)>,
+    preview_serial: u64,
+}
+
+/// One non-empty tile shown in the preview, in stitch order.
+struct PreviewTile {
+    tile_index: usize,
+    order: usize,
+    row: usize,
+    col: usize,
+    file: String,
+    stitches: usize,
+    colors: Vec<[u8; 3]>,
+    tile_w: f64,
+    tile_h: f64,
+    thumb: egui::TextureHandle,
 }
 
 impl SplitWindow {
@@ -88,6 +109,11 @@ impl SplitWindow {
             stem,
             upload_after: false,
             pending_upload: None,
+            selected: 0,
+            previews: Vec::new(),
+            preview_key: None,
+            large_preview: None,
+            preview_serial: 0,
         };
         w.refresh_existing();
         w
@@ -127,6 +153,81 @@ impl SplitWindow {
     fn forget_export(&mut self) {
         self.summary = None;
         self.refresh_existing();
+    }
+
+    /// Build each tile's preview picture when the grid changes.
+    fn ensure_previews(&mut self, ctx: &egui::Context) {
+        let key = (self.rows, self.columns, self.overlap_mm.to_bits(), self.format);
+        if self.preview_key == Some(key) {
+            return;
+        }
+        self.preview_key = Some(key);
+        self.previews.clear();
+        self.large_preview = None;
+        self.preview_serial = self.preview_serial.wrapping_add(1);
+        let Ok(plan) = self.plan() else {
+            return;
+        };
+        for (tile_index, tile) in plan.tiles.iter().enumerate() {
+            let Some(part) = split::tile_design(&self.design, tile) else {
+                continue;
+            };
+            let order = self.previews.len() + 1;
+            let stitches = part.blocks.iter().flat_map(|b| b.runs.iter()).map(|r| r.pts.len()).sum();
+            let mut colors: Vec<[u8; 3]> = Vec::new();
+            for block in &part.blocks {
+                if !colors.contains(&block.color) {
+                    colors.push(block.color);
+                }
+            }
+            let image = rasterize_tile(&part, tile.width(), tile.height(), 132, 92);
+            let thumb = ctx.load_texture(
+                format!("split-thumb-{}-{tile_index}-{order}", self.preview_serial),
+                image,
+                egui::TextureOptions::LINEAR,
+            );
+            self.previews.push(PreviewTile {
+                tile_index,
+                order,
+                row: tile.row + 1,
+                col: tile.col + 1,
+                file: split::file_name(&self.stem, self.format, tile.row + 1, tile.col + 1),
+                stitches,
+                colors,
+                tile_w: tile.width(),
+                tile_h: tile.height(),
+                thumb,
+            });
+        }
+        if self.selected >= self.previews.len() {
+            self.selected = 0;
+        }
+    }
+
+    /// Build the larger picture of the selected tile.
+    fn ensure_large_preview(&mut self, ctx: &egui::Context) {
+        let Some(p) = self.previews.get(self.selected) else {
+            return;
+        };
+        if self.large_preview.as_ref().is_some_and(|(s, t, _)| *s == p.order && *t == p.tile_index) {
+            return;
+        }
+        let Ok(plan) = self.plan() else {
+            return;
+        };
+        let Some(tile) = plan.tiles.get(p.tile_index) else {
+            return;
+        };
+        let Some(part) = split::tile_design(&self.design, tile) else {
+            return;
+        };
+        let image = rasterize_tile(&part, tile.width(), tile.height(), 420, 300);
+        let tex = ctx.load_texture(
+            format!("split-large-{}-{}", self.preview_serial, p.tile_index),
+            image,
+            egui::TextureOptions::LINEAR,
+        );
+        self.large_preview = Some((p.order, p.tile_index, tex));
     }
 
     /// Each frame: take in what the worker has done.
@@ -231,6 +332,11 @@ fn printer_files(files: &[PathBuf], plan: &Plan, stem: &str, format: &str) -> Ve
 }
 
 /// One line saying what an export came to.
+fn preview_size(tile_w: f64, tile_h: f64, max_w: f32, max_h: f32) -> egui::Vec2 {
+    let scale = (f64::from(max_w) / tile_w.max(1.0)).min(f64::from(max_h) / tile_h.max(1.0));
+    egui::Vec2::new((tile_w * scale) as f32, (tile_h * scale) as f32)
+}
+
 fn summary(r: Result<split::Outcome, String>) -> String {
     match r {
         Err(e) => tr!("Not written: {error}", error = e),
@@ -260,6 +366,69 @@ fn summary(r: Result<split::Outcome, String>) -> String {
 
 fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
+}
+
+/// Draw one tile's clipped stitches into a small white picture.
+fn rasterize_tile(part: &Design, tile_w: f64, tile_h: f64, max_w: usize, max_h: usize) -> egui::ColorImage {
+    let (w, h) = (max_w.max(8), max_h.max(8));
+    let mut pix = vec![egui::Color32::WHITE; w * h];
+    if tile_w <= 0.0 || tile_h <= 0.0 {
+        return egui::ColorImage::new([w, h], pix);
+    }
+    let pad = 5.0;
+    let scale = ((w as f64 - 2.0 * pad) / tile_w).min((h as f64 - 2.0 * pad) / tile_h);
+    let ox = (w as f64 - tile_w * scale) / 2.0;
+    let oy = (h as f64 - tile_h * scale) / 2.0;
+    let thick = if max_w >= 240 { 2 } else { 1 };
+    let plot = |p: P| -> (f64, f64) {
+        (ox + (p.x + tile_w / 2.0) * scale, oy + (p.y + tile_h / 2.0) * scale)
+    };
+    let mut dot = |x: i32, y: i32, rgb: [u8; 3]| {
+        let color = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+        for dy in -thick..=thick {
+            for dx in -thick..=thick {
+                if dx * dx + dy * dy <= thick * thick {
+                    let (px, py) = (x + dx, y + dy);
+                    if px >= 0 && py >= 0 && (px as usize) < w && (py as usize) < h {
+                        pix[py as usize * w + px as usize] = color;
+                    }
+                }
+            }
+        }
+    };
+    for block in &part.blocks {
+        for run in &block.runs {
+            if run.pts.len() == 1 {
+                let (x, y) = plot(run.pts[0]);
+                dot(x.round() as i32, y.round() as i32, block.color);
+            }
+            for pair in run.pts.windows(2) {
+                let (px0, py0) = plot(pair[0]);
+                let (px1, py1) = plot(pair[1]);
+                let (mut x0, mut y0) = (px0.round() as i32, py0.round() as i32);
+                let (x1, y1) = (px1.round() as i32, py1.round() as i32);
+                let (dx, dy) = ((x1 - x0).abs(), -(y1 - y0).abs());
+                let (sx, sy) = (if x0 < x1 { 1 } else { -1 }, if y0 < y1 { 1 } else { -1 });
+                let mut err = dx + dy;
+                loop {
+                    dot(x0, y0, block.color);
+                    if x0 == x1 && y0 == y1 {
+                        break;
+                    }
+                    let e2 = 2 * err;
+                    if e2 >= dy {
+                        err += dy;
+                        x0 += sx;
+                    }
+                    if e2 <= dx {
+                        err += dx;
+                        y0 += sy;
+                    }
+                }
+            }
+        }
+    }
+    egui::ColorImage::new([w, h], pix)
 }
 
 impl Studio {
@@ -292,7 +461,7 @@ impl Studio {
         let (mut close, mut export, mut upload, mut choose) = (false, false, false, false);
         use crate::dialog;
         let modal = dialog::show_with(ctx, egui::Id::unique("split-large-design"), dialog::Place::Top, 22, |ui| {
-            ui.set_width(520.0);
+            ui.set_width(560.0);
             dialog::heading(ui, tr("Split Large Design"));
             dialog::body(
                 ui,
@@ -342,12 +511,123 @@ impl Studio {
                     w.forget_export();
                 }
             });
+            w.ensure_previews(ui.ctx());
+            w.ensure_large_preview(ui.ctx());
             if w.format == "pdf" {
                 ui.add_space(4.0);
                 caption(
                     ui,
                     tr("PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."),
                 );
+            }
+            if !w.previews.is_empty() {
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.strong(tr("Preview"));
+                    caption(ui, tr("Stitch order"));
+                });
+                if let Some(p) = w.previews.get(w.selected) {
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        let size = preview_size(p.tile_w, p.tile_h, 190.0, 140.0);
+                        let tex = w
+                            .large_preview
+                            .as_ref()
+                            .filter(|(order, tile, _)| *order == p.order && *tile == p.tile_index)
+                            .map_or(p.thumb.id(), |(_, _, t)| t.id());
+                        ui.add(egui::Image::new((tex, size)));
+                        ui.vertical(|ui| {
+                            ui.strong(tr!(
+                                "Stitch order {order} of {total}",
+                                order = p.order,
+                                total = w.previews.len()
+                            ));
+                            caption(ui, tr!("Row {row} · Column {col}", row = p.row, col = p.col));
+                            caption(ui, p.file.clone());
+                            caption(ui, trn!("{n} stitch", "{n} stitches", n = p.stitches));
+                            ui.horizontal(|ui| {
+                                for &[r, g, b] in &p.colors {
+                                    let (rect, _) = ui.allocate_exact_size(
+                                        egui::Vec2::splat(12.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().rect_filled(
+                                        rect,
+                                        2.0,
+                                        egui::Color32::from_rgb(r, g, b),
+                                    );
+                                }
+                            });
+                        });
+                    });
+                }
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        let mut pick = None;
+                        for (idx, p) in w.previews.iter().enumerate() {
+                            let selected = idx == w.selected;
+                            let (rect, resp) = ui.allocate_exact_size(
+                                egui::Vec2::new(112.0, 104.0),
+                                egui::Sense::click(),
+                            );
+                            let pal = ui.visuals();
+                            let fill = if selected {
+                                pal.selection.bg_fill
+                            } else if resp.hovered() {
+                                pal.widgets.hovered.bg_fill
+                            } else {
+                                pal.extreme_bg_color
+                            };
+                            let stroke = if selected {
+                                pal.selection.stroke
+                            } else {
+                                pal.widgets.noninteractive.bg_stroke
+                            };
+                            let painter = ui.painter();
+                            painter.rect(rect, 4.0, fill, stroke, egui::StrokeKind::Inside);
+                            let pic = egui::Rect::from_min_size(
+                                rect.min + egui::vec2(8.0, 24.0),
+                                egui::vec2(96.0, 70.0),
+                            );
+                            painter.rect_filled(pic, 2.0, egui::Color32::WHITE);
+                            painter.image(
+                                p.thumb.id(),
+                                pic,
+                                egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                                egui::Color32::WHITE,
+                            );
+                            painter.text(
+                                rect.min + egui::vec2(8.0, 5.0),
+                                egui::Align2::LEFT_TOP,
+                                format!("{}", p.order),
+                                egui::FontId::proportional(12.0),
+                                pal.text_color(),
+                            );
+                            painter.text(
+                                rect.min + egui::vec2(104.0, 6.0),
+                                egui::Align2::RIGHT_TOP,
+                                format!("R{} C{}", p.row, p.col),
+                                egui::FontId::proportional(10.0),
+                                pal.text_color(),
+                            );
+                            let tip = format!(
+                                "{} · {}",
+                                p.file,
+                                trn!("{n} stitch", "{n} stitches", n = p.stitches)
+                            );
+                            let clicked = resp.clicked();
+                            let _ = resp.on_hover_text(tip);
+                            if clicked {
+                                pick = Some(idx);
+                            }
+                        }
+                        if let Some(idx) = pick {
+                            w.selected = idx;
+                            w.large_preview = None;
+                        }
+                    });
+                });
             }
             let made = w.plan();
             let mut can = false;
@@ -703,6 +983,61 @@ mod tests {
         h.run_steps(2);
         assert!(h.state().split_window.is_none());
         assert!(h.state().ws.status.contains("Wrote 4 files"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_window_previews_tiles_in_stitch_order_before_export() {
+        let mut h = harness();
+        h.run_steps(2);
+        patch(h.state_mut());
+        h.run_steps(2);
+        h.state_mut().run_action(Action::ExportSplit);
+        h.run_steps(2);
+        let dir = scratch("preview");
+        let folder = dir.join("Rose split");
+        {
+            let w = h.state().split_window.as_ref().unwrap();
+            assert_eq!(w.previews.len(), 1);
+            let p = &w.previews[0];
+            assert_eq!((p.order, p.row, p.col), (1, 1, 1));
+            assert_eq!(p.file, "Rose_row1_col1.pes");
+            assert!(p.stitches > 0 && !p.colors.is_empty());
+            assert!(!folder.exists(), "preview writing nothing before Export");
+        }
+        h.get_by_label_contains("Stitch order 1 of 1");
+        {
+            let w = h.state_mut().split_window.as_mut().unwrap();
+            w.rows = 2;
+            w.columns = 2;
+            w.overlap_mm = 5.0;
+        }
+        h.state_mut().split_folder_chosen(folder.clone());
+        h.run_steps(2);
+        {
+            let w = h.state().split_window.as_ref().unwrap();
+            let order: Vec<_> = w.previews.iter().map(|p| (p.order, p.row, p.col, p.file.clone())).collect();
+            assert_eq!(
+                order,
+                [
+                    (1, 1, 1, "Rose_row1_col1.pes".to_string()),
+                    (2, 1, 2, "Rose_row1_col2.pes".to_string()),
+                    (3, 2, 1, "Rose_row2_col1.pes".to_string()),
+                    (4, 2, 2, "Rose_row2_col2.pes".to_string()),
+                ]
+            );
+            assert!(!folder.exists(), "preview writing nothing before Export");
+        }
+        {
+            let w = h.state_mut().split_window.as_mut().unwrap();
+            w.selected = 2;
+        }
+        h.run_steps(2);
+        {
+            let w = h.state().split_window.as_ref().unwrap();
+            assert!(w.large_preview.is_some());
+            assert_eq!(w.selected, 2);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -52,11 +52,9 @@ Overlay folder: `modifications/hoop_shapes/`
   - `shaped_hoop_name` shows `rounded (R{radius})` for a rounded hoop.
   - New test `a_rounded_hoop_says_its_radius_in_labels`.
 - `modifications/apply.sh` adds `hoop_shapes` after `top_wisdom`.
-- `modifications/canvas_cursor/CHANGELOG.md`,
-  `modifications/split_large/CHANGELOG.md` and root `CHANGELOG.md` get the
+- `modifications/canvas_cursor/CHANGELOG.md` and root `CHANGELOG.md` get the
   0.1.40 entry.
-- `modifications/split_large/docs/studio.md` and
-  `modifications/canvas_cursor/docs/studio.md` describe the new hoop shapes.
+- `modifications/canvas_cursor/docs/studio.md` describes the new hoop shapes.
 - `modifications/top_wisdom/po/zigzag.pot` and all 16 `po/*.po` files get the
   new strings.
 

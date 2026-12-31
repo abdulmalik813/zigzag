@@ -17,11 +17,12 @@ The existing shapes stay unchanged: **Rectangle**, **Ellipse**, **Polygon**,
 
 Overlay folder: `modifications/more_shapes/`
 
-The overlay contains full copies of three changed files:
+The overlay contains full copies of four changed files:
 
 - `modifications/more_shapes/src/editor/tools/shapes.rs`
 - `modifications/more_shapes/src/editor/icon.rs`
 - `modifications/more_shapes/src/studio/shapes.rs`
+- `modifications/more_shapes/src/studio/teach.rs`
 
 ## How the new shapes work
 
@@ -148,5 +149,6 @@ temporary drawing.
 ## Upstream 0.1.29 sync (2026-12-30)
 
 Merged upstream 0.1.29 into the overlay copy of `src/editor/icon.rs`. The five
-added shape icons stay beside upstream's new `Shapes` icon. The split_large overlay's
-`teach.rs` test expectation now lists the five added shape names.
+added shape icons stay beside upstream's new `Shapes` icon. The
+`modifications/more_shapes/src/studio/teach.rs` copy keeps the test expectation
+listing the five added shape names.

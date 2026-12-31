@@ -4279,7 +4279,7 @@ msgstr "Luk huller"
 msgid "Breaks in an outline narrower than this are closed, so the fill stays inside"
 msgstr "Brud i en kontur, der er smallere end dette, lukkes, så fyldet bliver indenfor"
 
-#: src/editor/tools/build_tools.rs src/studio/split_large.rs
+#: src/editor/tools/build_tools.rs src/studio/split_large.rs src/studio/template_ui.rs
 msgid "Overlap"
 msgstr "Overlap"
 
@@ -6287,7 +6287,7 @@ msgstr "Vis i Stifinder"
 msgid "Show in Folder"
 msgstr "Vis i mappe"
 
-#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
+#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} sting"
@@ -11616,7 +11616,7 @@ msgstr "Agentens versioner vises her, efterhånden som den laver dem."
 msgid "Copy (make a transformed copy)"
 msgstr "Kopiér (lav en transformeret kopi)"
 
-#: src/studio/rotate.rs
+#: src/studio/rotate.rs src/studio/split_large.rs
 msgid "Preview"
 msgstr "Vis resultat"
 
@@ -13492,6 +13492,18 @@ msgid "PDF writes a to-scale template page for each tile: a single-line border, 
 msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
+msgid "Stitch order"
+msgstr "Stitch order"
+
+#: src/studio/split_large.rs
+msgid "Stitch order {order} of {total}"
+msgstr "Stitch order {order} of {total}"
+
+#: src/studio/split_large.rs
+msgid "Row {row} · Column {col}"
+msgstr "Row {row} · Column {col}"
+
+#: src/studio/split_large.rs
 msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
 msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
 
@@ -14335,12 +14347,32 @@ msgid "Doesn't fit on {paper} with the required ruler."
 msgstr "Kan ikke være på {paper} med den påkrævede lineal."
 
 #: src/studio/template_ui.rs
+msgid "The overlap must be between 0 and {max} mm."
+msgstr "The overlap must be between 0 and {max} mm."
+
+#: src/studio/template_ui.rs
+msgid "The design is too large to split across pages."
+msgstr "The design is too large to split across pages."
+
+#: src/studio/template_ui.rs
 msgid "Letter"
 msgstr "Letter"
 
 #: src/studio/template_ui.rs
 msgid "Print Template"
 msgstr "Udskriv skabelon"
+
+#: src/studio/template_ui.rs
+msgid "Previous page"
+msgstr "Previous page"
+
+#: src/studio/template_ui.rs
+msgid "Page {page} of {total}"
+msgstr "Page {page} of {total}"
+
+#: src/studio/template_ui.rs
+msgid "Next page"
+msgstr "Next page"
 
 #: src/studio/template_ui.rs
 msgid "Margin"
@@ -14357,6 +14389,14 @@ msgstr "Farve"
 #: src/studio/template_ui.rs
 msgid "Black & White"
 msgstr "Sort/hvid"
+
+#: src/studio/template_ui.rs
+msgid "Pages"
+msgstr "Pages"
+
+#: src/studio/template_ui.rs
+msgid "Split across pages"
+msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."

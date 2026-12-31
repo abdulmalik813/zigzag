@@ -1693,7 +1693,8 @@ impl Studio {
         Ok(())
     }
 
-    /// The printable template (English texts, as the agent reads them) at `path`.
+    /// The printable template (English texts, as the agent reads them) at
+    /// `path`. Returns the number of pages written.
     pub(crate) fn write_template(
         &mut self,
         path: &Path,
@@ -1701,7 +1702,9 @@ impl Studio {
         margin_mm: f64,
         paper: Paper,
         colors: bool,
-    ) -> anyhow::Result<()> {
+        split: bool,
+        overlap_mm: f64,
+    ) -> anyhow::Result<usize> {
         self.require_plan()?;
         let title = match self.ed.doc.name.as_str() {
             "" => "Untitled",
@@ -1709,9 +1712,16 @@ impl Studio {
         };
         let (header, footer) =
             template::default_labels(title, template::stitch_bounds(&self.ed.design), shape, margin_mm);
-        let o = TemplateOptions { shape, margin_mm, paper, colors, header, footer };
-        zigzag::safe_write::write(path, &template::pdf(&self.ed.design, &o)?)?;
-        Ok(())
+        let start = template::design_start(&self.ed.design, self.ed.doc.settings.start_end);
+        let o = TemplateOptions { shape, margin_mm, paper, colors, start, header, footer };
+        let sheets = template::pages(
+            &template::Stitches::of(&self.ed.design),
+            &o,
+            split.then_some(template::SplitPages { overlap_mm }),
+        )?;
+        let pages = sheets.len();
+        zigzag::safe_write::write(path, &zigzag::formats::pdf::write_pages(&sheets))?;
+        Ok(pages)
     }
 
     /// File › Print Worksheet: write the worksheet where temporary files go

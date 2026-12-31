@@ -4,11 +4,15 @@
 //! opened in the system's viewer.
 
 use crate::app::Studio;
+use crate::icons::Icon;
 use crate::theme::{self, space};
 use eframe::egui::{self, Color32, Key, Pos2, Stroke, Vec2};
 use std::path::Path;
 use zigzag::formats::pdf::{self, Mark, Sheet};
-use zigzag::formats::template::{self, MARGIN_MAX_MM, Outline, Paper, SheetError, Stitches, TemplateOptions};
+use zigzag::formats::template::{
+    self, MARGIN_MAX_MM, OVERLAP_DEFAULT_MM, OVERLAP_MAX_MM, Outline, Paper, SheetError,
+    SplitPages, Stitches, TemplateOptions,
+};
 use zigzag::geom::P;
 use zigzag::{i18n::tr, tr};
 
@@ -25,14 +29,20 @@ pub struct TemplateUi {
     /// Worked out once when the window opens (it can take a while on a big
     /// design).
     stitches: Stitches,
+    /// The design's sewing start in mm: the chosen Start point, or the first
+    /// stitch when Start & End is Off.
+    start: Option<P>,
     pub(crate) shape: Outline,
     pub(crate) margin_mm: f64,
     pub(crate) paper: Paper,
     pub(crate) colors: bool,
-    /// The options `sheet` was made with, and its header.
-    made: Option<(Outline, f64, Paper, bool)>,
+    pub(crate) split: bool,
+    pub(crate) overlap_mm: f64,
+    /// The options `sheets` was made with, and its header.
+    made: Option<(Outline, f64, Paper, bool, bool, f64, Option<P>)>,
     header: String,
-    sheet: Result<Sheet, SheetError>,
+    sheets: Result<Vec<Sheet>, SheetError>,
+    page: usize,
     /// One preview-sized texture per sheet, independent of the window position.
     silhouette: Option<egui::TextureHandle>,
 }
@@ -50,6 +60,7 @@ impl TemplateUi {
             margin_mm: self.margin_mm,
             paper: self.paper,
             colors: self.colors,
+            start: self.start,
             header: tr!(
                 "{title} · {width} × {height} mm · margin {margin} mm · {shape}",
                 title = self.title,
@@ -62,14 +73,34 @@ impl TemplateUi {
         }
     }
 
-    /// Make the sheet again if an option changed since it was made.
+    /// Make the sheets again if an option changed since they were made.
     fn update(&mut self) {
         // (To the tenth the field shows, so the header says what's used.)
         self.margin_mm = (self.margin_mm * 10.0).round() / 10.0;
-        let now = (self.shape, self.margin_mm, self.paper, self.colors);
+        self.overlap_mm = (self.overlap_mm * 10.0).round() / 10.0;
+        let now = (
+            self.shape,
+            self.margin_mm,
+            self.paper,
+            self.colors,
+            self.split,
+            self.overlap_mm,
+            self.start,
+        );
         if self.made != Some(now) {
             let o = self.options();
-            self.sheet = template::sheet(&self.stitches, &o);
+            self.sheets = if self.split {
+                template::pages(
+                    &self.stitches,
+                    &o,
+                    Some(SplitPages {
+                        overlap_mm: self.overlap_mm,
+                    }),
+                )
+            } else {
+                template::sheet(&self.stitches, &o).map(|s| vec![s])
+            };
+            self.page = 0;
             self.silhouette = None;
             self.header = o.header;
             self.made = Some(now);
@@ -95,6 +126,12 @@ fn warning(e: &SheetError) -> String {
         SheetError::DoesNotFit { paper, fits: None } => {
             tr!("Doesn't fit on {paper} with the required ruler.", paper = paper_name(*paper))
         }
+        SheetError::SplitOverlap => tr!(
+            "The overlap must be between 0 and {max} mm.",
+            max = OVERLAP_MAX_MM
+        )
+        .into(),
+        SheetError::SplitTooLarge => tr!("The design is too large to split across pages.").into(),
     }
 }
 
@@ -207,13 +244,17 @@ impl Studio {
             from: (0, 0),
             title: String::new(),
             stitches: Stitches::default(),
+            start: None,
             shape: Outline::Contour,
             margin_mm: self.prefs.template_margin_mm,
             paper: self.prefs.template_paper,
             colors: self.prefs.template_colors,
+            split: self.prefs.template_split,
+            overlap_mm: self.prefs.template_overlap_mm,
             made: None,
             header: String::new(),
-            sheet: Err(SheetError::Empty),
+            sheets: Err(SheetError::Empty),
+            page: 0,
             silhouette: None,
         });
         self.refresh_template();
@@ -237,6 +278,11 @@ impl Studio {
         };
         if t.title != title {
             t.title = title.to_owned();
+            t.made = None;
+        }
+        let start = template::design_start(&self.ed.design, self.ed.doc.settings.start_end);
+        if t.start != start {
+            t.start = start;
             t.made = None;
         }
         t.update();
@@ -274,9 +320,14 @@ impl Studio {
                         let (r, _) = ui.allocate_exact_size(PREVIEW, egui::Sense::hover());
                         let backdrop = if p.dark { Color32::from_rgb(28, 28, 30) } else { Color32::from_rgb(227, 227, 229) };
                         ui.painter().rect_filled(r, 6.0, backdrop);
-                        match &t.sheet {
-                            Ok(s) => paint(ui, r, (s.width_mm, s.height_mm), &s.marks, &mut t.silhouette),
-                            Err(_) => paint(ui, r, t.paper.size_mm(), &[], &mut t.silhouette),
+                        let page = t.sheets.as_ref().map_or(0, |v| t.page.min(v.len().saturating_sub(1)));
+                        let current = match &t.sheets {
+                            Ok(v) => v.get(page),
+                            Err(_) => None,
+                        };
+                        match current {
+                            Some(s) => paint(ui, r, (s.width_mm, s.height_mm), &s.marks, &mut t.silhouette),
+                            None => paint(ui, r, t.paper.size_mm(), &[], &mut t.silhouette),
                         }
                         ui.add_space(space::S);
                         // (The header, which is small on the sheet here.)
@@ -286,6 +337,27 @@ impl Studio {
                                     .truncate(),
                             );
                         });
+                        let total = t.sheets.as_ref().map_or(0, Vec::len);
+                        if total > 1 {
+                            let mut turn = None;
+                            ui.horizontal(|ui| {
+                                ui.add_enabled_ui(page > 0, |ui| {
+                                    if theme::icon_button(ui, Icon::ChevronLeft, tr("Previous page"), false, 20.0).clicked() {
+                                        turn = Some(page - 1);
+                                    }
+                                });
+                                ui.label(tr!("Page {page} of {total}", page = page + 1, total = total));
+                                ui.add_enabled_ui(page + 1 < total, |ui| {
+                                    if theme::icon_button(ui, Icon::ChevronRight, tr("Next page"), false, 20.0).clicked() {
+                                        turn = Some(page + 1);
+                                    }
+                                });
+                            });
+                            if let Some(next) = turn {
+                                t.page = next;
+                                t.silhouette = None;
+                            }
+                        }
                     });
                     // Options.
                     ui.vertical(|ui| {
@@ -325,12 +397,23 @@ impl Studio {
                                     &[(true, tr("Color")), (false, tr("Black & White"))],
                                 );
                             });
+                            f.row(tr("Pages"), |ui, _| {
+                                ui.checkbox(&mut t.split, tr("Split across pages"));
+                            });
+                            if t.split {
+                                f.row(tr("Overlap"), |ui, l| {
+                                    ui.add(
+                                        crate::units::drag_mm(&mut t.overlap_mm, 0.0..=OVERLAP_MAX_MM, 0.1),
+                                    )
+                                    .labelled_by(l);
+                                });
+                            }
                         });
                         ui.add_space(space::S);
                         t.update();
                         if let Some(message) = &problem {
                             ui.label(egui::RichText::new(message).color(p.error));
-                        } else if let Err(e) = &t.sheet {
+                        } else if let Err(e) = &t.sheets {
                             ui.label(egui::RichText::new(warning(e)).color(p.error));
                         } else {
                             theme::caption(
@@ -345,7 +428,7 @@ impl Studio {
                     egui::vec2(ui.available_width(), 24.0),
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
-                        let ready = problem.is_none() && t.sheet.is_ok();
+                        let ready = problem.is_none() && t.sheets.is_ok();
                         save = ui
                             .add_enabled(
                                 ready,
@@ -384,9 +467,13 @@ impl Studio {
         let Some(t) = &self.template else {
             return;
         };
-        let (margin, paper, colors) = (t.margin_mm, t.paper, t.colors);
-        let written = match &t.sheet {
-            Ok(sheet) => zigzag::safe_write::write(path, &pdf::write(sheet)).map_err(|e| e.to_string()),
+        let (margin, paper, colors, split, overlap) =
+            (t.margin_mm, t.paper, t.colors, t.split, t.overlap_mm);
+        let written = match &t.sheets {
+            Ok(sheets) if !sheets.is_empty() => {
+                zigzag::safe_write::write(path, &pdf::write_pages(sheets)).map_err(|e| e.to_string())
+            }
+            Ok(_) => Err(warning(&SheetError::Empty)),
             Err(e) => Err(warning(e)),
         };
         self.ws.status = match written {
@@ -395,6 +482,8 @@ impl Studio {
                 self.prefs.template_margin_mm = margin;
                 self.prefs.template_paper = paper;
                 self.prefs.template_colors = colors;
+                self.prefs.template_split = split;
+                self.prefs.template_overlap_mm = overlap;
                 self.prefs.save();
                 // (Not in tests: no viewer opens.)
                 if !cfg!(test) {
@@ -508,6 +597,8 @@ mod tests {
         assert_eq!(s.prefs.template_margin_mm, 3.5);
         assert_eq!(s.prefs.template_paper, Paper::A4);
         assert!(!s.prefs.template_colors);
+        assert!(s.prefs.template_split);
+        assert_eq!(s.prefs.template_overlap_mm, OVERLAP_DEFAULT_MM);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -557,7 +648,7 @@ mod tests {
     fn file_export_holds_every_export() {
         use crate::commands::{Entry, menus};
         let file = menus().into_iter().find(|(t, _)| *t == "File").unwrap().1;
-        let several = [Action::Export("all"), Action::ExportNames, Action::ExportSizes, Action::ExportSplit];
+        let several = [Action::Export("all"), Action::ExportNames, Action::ExportSizes];
         let export = file
             .iter()
             .find_map(|e| match e {
@@ -594,7 +685,7 @@ mod tests {
         assert!((width(&h) - 60.0).abs() < 1.0, "{}", width(&h));
         let t = h.state().template.as_ref().unwrap();
         assert!(t.header.contains("60 × 40 mm"), "{}", t.header);
-        assert!(t.sheet.is_ok());
+        assert!(t.sheets.is_ok());
     }
 
     #[test]
@@ -662,11 +753,58 @@ mod tests {
     }
 
     #[test]
-    fn print_template_says_when_it_does_not_fit() {
-        let h = studio_with(BIG);
+    fn print_template_splits_a_large_design_across_pages() {
+        let mut h = studio_with(BIG);
+        let pages = h.state().template.as_ref().unwrap().sheets.as_ref().unwrap().len();
+        assert!(pages > 1, "a big design splits into pages");
+        assert!(h.state().template.as_ref().unwrap().split);
+        assert!(save_enabled(&h));
+        assert!(
+            h.query_all_by_label("Overlap").any(|n| n.accesskit_node().numeric_value() == Some(1.0)),
+            "the overlap field says 1"
+        );
+        let label = format!("Page 1 of {pages}");
+        assert!(h.query_by_label(&label).is_some(), "the preview says which page");
+        h.get_by_label("Next page").click();
+        h.run_steps(2);
+        assert_eq!(h.state().template.as_ref().unwrap().page, 1);
+        let dir = std::env::temp_dir().join(format!("zz-template-split-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t-template.pdf");
+        let tab = h.state().session.rec;
+        h.state_mut().file_chosen(Then::Template { tab }, Some(path.clone()), None);
+        h.run_steps(2);
+        let pdf = String::from_utf8_lossy(&std::fs::read(&path).unwrap()).to_string();
+        assert!(pdf.contains(&format!("/Count {pages}")), "{pdf}");
+        assert!(h.state().template.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn split_template_uses_the_chosen_start_point() {
+        use zigzag::start_end::{Anchor, StartEnd};
+        let mut h = studio_with(BIG);
+        let first = h.state().template.as_ref().unwrap().start;
+        h.state_mut().ed.doc.settings.start_end = StartEnd {
+            start: Anchor::Preset(8),
+            end: Anchor::Off,
+        };
+        h.run_steps(3);
+        let s = h.state();
+        let want = template::design_start(&s.ed.design, s.ed.doc.settings.start_end);
+        assert!(want.is_some());
+        assert_eq!(s.template.as_ref().unwrap().start, want);
+        assert_ne!(s.template.as_ref().unwrap().start, first, "the chosen start replaces the first stitch");
+    }
+
+    #[test]
+    fn print_template_says_when_it_does_not_fit_without_split() {
+        let mut h = studio_with(BIG);
+        h.state_mut().template.as_mut().unwrap().split = false;
+        h.run_steps(3);
         assert!(!save_enabled(&h));
         let err = SheetError::DoesNotFit { paper: Paper::A4, fits: None };
-        assert_eq!(h.state().template.as_ref().unwrap().sheet.as_ref().err(), Some(&err));
+        assert_eq!(h.state().template.as_ref().unwrap().sheets.as_ref().err(), Some(&err));
         assert!(h.query_by_label(&warning(&err)).is_some(), "the window says why");
     }
 }

@@ -44,9 +44,9 @@ Overlay folder: `modifications/canvas_cursor/`
 - `CHANGELOG.md`: adds the 0.1.38 cursor fix line and keeps the 0.1.39
   release lines.
 
-The `src/studio/app.rs`, `docs/studio.md` and `CHANGELOG.md` copies start from
-the combined copies owned by `split_large` and keep its split changes on top.
-The `src/studio/lettering.rs` copy starts from the combined copy owned by
+The `src/studio/app.rs` and `docs/studio.md` copies start from the upstream
+files, keeping earlier modifications' changes on top. The
+`src/studio/lettering.rs` copy starts from the combined copy owned by
 `google_fonts` and keeps its font changes on top. `src/studio/cursors.rs`,
 `src/studio/snap.rs` and `src/studio/review.rs` are new overlay copies with no
 earlier owner.

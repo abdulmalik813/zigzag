@@ -43,6 +43,7 @@ Overlay folder: `modifications/start_end/`
 The overlay contains full copies of every changed or new file at its repo
 path:
 
+- `modifications/start_end/src/core.rs`
 - `modifications/start_end/src/document/mod.rs`
 - `modifications/start_end/src/editor/tools/mod.rs`
 - `modifications/start_end/src/editor/tools/select.rs`
@@ -52,14 +53,16 @@ path:
 - `modifications/start_end/src/formats/plan.rs`
 - `modifications/start_end/src/formats/repair.rs`
 - `modifications/start_end/src/studio/dock.rs`
+- `modifications/start_end/src/studio/main.rs`
 - `modifications/start_end/src/studio/rehearse/encode.rs`
 - `modifications/start_end/wasm/src/lib.rs`
 - `modifications/start_end/src/start_end.rs` (new file)
 - `modifications/start_end/src/editor/tools/design_start_end.rs` (new file)
 - `modifications/start_end/src/studio/start_end.rs` (new file)
 
-`src/core.rs` and `src/studio/main.rs` are shared combined files owned by
-`split_large`; that copy keeps start_end's changes on top of its own.
+`modifications/start_end/src/core.rs` and
+`modifications/start_end/src/studio/main.rs` add `pub mod start_end;` and
+`mod start_end;` to those files.
 
 ## Files added
 
@@ -302,5 +305,6 @@ to the Windows UI font in the same way.
 Merged upstream 0.1.29 into the overlay copies of `src/document/mod.rs`,
 `src/editor/tools/select.rs`, `src/editor/tools/view_tools.rs`,
 `src/editor/workspace.rs` and `src/studio/dock.rs`, with this modification's
-changes kept on top. `src/core.rs` and `src/studio/main.rs` are owned by
-`split_large`, which keeps start_end's changes alongside its own.
+changes kept on top. `modifications/start_end/src/core.rs` and
+`modifications/start_end/src/studio/main.rs` keep start_end's module
+declarations.

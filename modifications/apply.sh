@@ -18,8 +18,9 @@ mod_names=(
   google_fonts
   fork_updates
   more_shapes
-  split_large
   canvas_cursor
+  print_split
+  split_preview
   reliable_tests
 )
 

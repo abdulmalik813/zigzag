@@ -200,8 +200,8 @@ impl Caller {
 /// Whether an agent elsewhere with `scope` may use the tool `name`. An
 /// allowlist: a new tool stays for agents on this computer until it's
 /// added here. Never, whatever the scope: anything given a path on this
-/// computer (open_file, save, export, export_names, export_sizes, export_split,
-/// place_file, trace_image, reference_shapes), the machine (send_to_machine,
+/// computer (open_file, save, export, export_names, export_sizes, place_file,
+/// trace_image, reference_shapes), the machine (send_to_machine,
 /// send_to_skitch, machine_status), the cards that wait for someone at
 /// the window (offer_choices, ask_teach_or_do), and teach and
 /// make_picture.
@@ -885,8 +885,8 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "export",
-            "description": "Write a machine file: pes (Brother, Baby Lock), dst (Tajima, most commercial machines), exp (Melco, Bernina), jef (Janome), vp3 (Husqvarna Viking, Pfaff), pec, or pen (raw Skitch stream). Or html: a printable production worksheet (picture, size, time, and each color stop with a picture of what it sews, its thread in the chosen chart, stitches, trims and time; a client proof page can be ticked on in the page). Or template: a printable PDF at actual size to place the hoop by: the stitches in their thread colors (or a grey silhouette, colors false), a line around them (contour or rectangle, margin_mm 0–10, default 2) and a cross at the hoop's center to line up with the hoop's marks; outline, margin_mm, paper (a4, letter) and colors apply to it, and its path ends in .pdf. Or all: every machine file at once (pes, dst, exp with its .inf, jef, vp3, pec), named after the design, with a README.txt saying which machines read which, the worksheet and a preview PNG, into the folder the path names (made if it isn't there) or into a zip if the path ends in .zip (what a seller of embroidery files puts in a listing). Without a format, the one the path ends in (.dst). The path always ends in its format, but for all (a folder or .zip) and template (.pdf).",
-            "inputSchema": { "type": "object", "properties": { "format": { "type": "string", "enum": ["pes", "dst", "exp", "jef", "vp3", "pec", "pen", "html", "template", "all"] }, "outline": { "type": "string", "enum": ["contour", "rectangle"], "description": "For template: the line follows the stitches (contour, default) or boxes them (rectangle)." }, "margin_mm": { "type": "number", "description": "For template: space between the stitches and the line, 0–10 mm. Default 2." }, "paper": { "type": "string", "enum": ["a4", "letter"], "description": "For template: the paper size. Default a4." }, "colors": { "type": "boolean", "description": "For template: the stitches in their thread colors (default true), or a grey silhouette for a black-and-white printer (false)." }, "path": { "type": "string", "description": "Absolute output path; or, when the person hasn't said where, a file name alone (Rose.pes, or Rose or Rose.zip for all), which goes in the exports folder they chose in Settings (Documents/ZigZag unless they chose another); the answer gives the whole path." }, "extras": { "type": "boolean", "description": "For all: also the worksheet and preview PNG. Default true." }, "objects": { "type": "boolean", "description": "Also write PATH.objects.json beside a machine file: which object each stitch, jump and trim in it is for (the objects, and the runs of commands for each, numbered as the file has them), so a checker can name the shape behind a stitch. Not for pen, html or template. Default false." } }, "required": ["path"] }
+            "description": "Write a machine file: pes (Brother, Baby Lock), dst (Tajima, most commercial machines), exp (Melco, Bernina), jef (Janome), vp3 (Husqvarna Viking, Pfaff), pec, or pen (raw Skitch stream). Or html: a printable production worksheet (picture, size, time, and each color stop with a picture of what it sews, its thread in the chosen chart, stitches, trims and time; a client proof page can be ticked on in the page). Or template: a printable PDF at actual size to place the hoop by: the stitches in their thread colors (or a grey silhouette, colors false), a line around them (contour or rectangle, margin_mm 0–10, default 2) and a cross at the hoop's center to line up with the hoop's marks; outline, margin_mm, paper (a4, letter), colors, split_pages and overlap_mm apply to it, and its path ends in .pdf. With split_pages true (the default), a design too large for one page is split across several pages with overlap_mm (default 1) shared between neighbours; the split pages mark the design's sewing start with a cross. Or all: every machine file at once (pes, dst, exp with its .inf, jef, vp3, pec), named after the design, with a README.txt saying which machines read which, the worksheet and a preview PNG, into the folder the path names (made if it isn't there) or into a zip if the path ends in .zip (what a seller of embroidery files puts in a listing). Without a format, the one the path ends in (.dst). The path always ends in its format, but for all (a folder or .zip) and template (.pdf).",
+            "inputSchema": { "type": "object", "properties": { "format": { "type": "string", "enum": ["pes", "dst", "exp", "jef", "vp3", "pec", "pen", "html", "template", "all"] }, "outline": { "type": "string", "enum": ["contour", "rectangle"], "description": "For template: the line follows the stitches (contour, default) or boxes them (rectangle)." }, "margin_mm": { "type": "number", "description": "For template: space between the stitches and the line, 0–10 mm. Default 2." }, "paper": { "type": "string", "enum": ["a4", "letter"], "description": "For template: the paper size. Default a4." }, "colors": { "type": "boolean", "description": "For template: the stitches in their thread colors (default true), or a grey silhouette for a black-and-white printer (false)." }, "split_pages": { "type": "boolean", "description": "For template: split a design too large for one page across several pages (default true)." }, "overlap_mm": { "type": "number", "description": "For template: overlap shared between neighbouring split pages, 0–100 mm. Default 1." }, "path": { "type": "string", "description": "Absolute output path; or, when the person hasn't said where, a file name alone (Rose.pes, or Rose or Rose.zip for all), which goes in the exports folder they chose in Settings (Documents/ZigZag unless they chose another); the answer gives the whole path." }, "extras": { "type": "boolean", "description": "For all: also the worksheet and preview PNG. Default true." }, "objects": { "type": "boolean", "description": "Also write PATH.objects.json beside a machine file: which object each stitch, jump and trim in it is for (the objects, and the runs of commands for each, numbered as the file has them), so a checker can name the shape behind a stitch. Not for pen, html or template. Default false." } }, "required": ["path"] }
         }),
         json!({
             "name": "export_names",
@@ -911,18 +911,6 @@ pub fn tool_specs() -> Value {
                 "format": { "type": "string", "enum": ["pes", "dst", "exp", "jef", "vp3", "pec", "all"], "description": "Or all: every machine format, each size in a folder of its own. Default: the one the document's machine reads, else pes." },
                 "worksheet": { "type": "boolean", "description": "Also a production worksheet (HTML) for each size. Default false." },
                 "dry_run": { "type": "boolean", "description": "Only say what each size will be. Default false." }
-            } }
-        }),
-        json!({
-            "name": "export_split",
-            "description": "Split a large design into a grid of rows and columns, one file per tile, for sewing on a hoop smaller than the design (File › Export › Split Large Design…). Neighbouring tiles overlap by overlap_mm (default 1 mm) so they can be lined up and joined; each tile is cut from the planned stitches, centered on its own middle, and keeps the threads, stitch order and trims. Machine files also carry removable 2 mm alignment stitches: one at the tile's own top-left corner and one at the top-left corner of each right or below neighbour that has stitches. Each mark starts at that corner and runs into the tile; it is sewn first in the first thread color and trimmed before the design. A mark is left out if the tile is too small to hold it. The format is a machine file format, or pdf for a to-scale PDF template page per tile: each page has a single-line border round the tile, the stitches in their thread colors, and a square with an X on the previous tile at the next tile's starting point (the top-left corner of the tile to its right or below), for digitizing and placing hoops. Files are named STEM_rowN_colM.ext, row 1 at the top and column 1 at the left; tiles with no stitches inside are left out. dry_run says the tile size, whether the tiles fit the document's hoop and each file's name without writing anything. The open design isn't changed. Writes files, replacing any of the same names in the folder.",
-            "inputSchema": { "type": "object", "properties": {
-                "rows": { "type": "integer", "description": "Rows, 1 to 20. Default: the fewest that fit the hoop with the overlap." },
-                "columns": { "type": "integer", "description": "Columns, 1 to 20. Default: the fewest that fit the hoop with the overlap." },
-                "overlap_mm": { "type": "number", "description": "Overlap between neighbouring tiles, millimetres, 0 or more. Default 1." },
-                "format": { "type": "string", "enum": ["pes", "dst", "exp", "jef", "vp3", "pec", "pdf"], "description": "Machine file format, or pdf for a to-scale PDF template page per tile with a border round the tile and a square with X on the previous tile where the next tile starts. Default: the one the document's machine reads, else pes." },
-                "folder": { "type": "string", "description": "Absolute path of the folder the files go in (made if it isn't there), or a folder name alone, made in the person's exports folder (see export). Required unless dry_run." },
-                "dry_run": { "type": "boolean", "description": "Only say the grid, tile size, hoop fit and file names. Default false." }
             } }
         }),
         json!({
@@ -1360,7 +1348,7 @@ pub fn tool_specs() -> Value {
         }
         let destructive = matches!(
             name.as_str(),
-            "delete_object" | "open_file" | "export" | "export_names" | "export_sizes" | "export_split" | "save"
+            "delete_object" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
         );
         if t.get("annotations").is_none() {
             t["annotations"] = if read_only {
@@ -1424,13 +1412,32 @@ impl Studio {
             None => true,
             Some(v) => v.as_bool().ok_or_else(|| format!("colors must be true or false, not {v}"))?,
         };
+        let split = match args.get("split_pages") {
+            None => true,
+            Some(v) => v.as_bool().ok_or_else(|| format!("split_pages must be true or false, not {v}"))?,
+        };
+        let overlap = match args.get("overlap_mm") {
+            None => template::OVERLAP_DEFAULT_MM,
+            Some(v) => match v.as_f64() {
+                Some(m) if m.is_finite() && (0.0..=template::OVERLAP_MAX_MM).contains(&m) => m,
+                Some(_) => return Err(SheetError::SplitOverlap.to_string()),
+                None => return Err("overlap_mm must be a number".into()),
+            },
+        };
         // (The person's own design, not a lesson's copy, as `export_to` does.)
         self.teach_own_design();
-        self.write_template(path, shape, margin, paper, colors).map_err(|e| format!("{e:#}"))?;
+        let pages = self
+            .write_template(path, shape, margin, paper, colors, split, overlap)
+            .map_err(|e| format!("{e:#}"))?;
         let b = template::stitch_bounds(&self.ed.design);
         let shape = if shape == Outline::Contour { "contour" } else { "rectangle" };
+        let split_note = if pages > 1 {
+            format!(" Split across {pages} pages.")
+        } else {
+            String::new()
+        };
         Ok(ToolResult::text(format!(
-            "Wrote {}: a template {} \u{d7} {} mm, {shape}, margin {margin} mm, {}, {}. Print it at actual size (100%).",
+            "Wrote {}: a template {} \u{d7} {} mm, {shape}, margin {margin} mm, {}, {}. Print it at actual size (100%).{split_note}",
             path.display(),
             b.width().round() as i64,
             b.height().round() as i64,
@@ -1637,7 +1644,7 @@ impl Studio {
     fn tool_offer_choices(&mut self, args: &Value) -> Result<ToolResult, String> {
         /// Steps a choice can't have: what reaches outside this document
         /// or its history.
-        const NOT: [&str; 20] = [
+        const NOT: [&str; 19] = [
             "teach",
             "make_editable",
             "ask_teach_or_do",
@@ -1649,7 +1656,6 @@ impl Studio {
             "export",
             "export_names",
             "export_sizes",
-            "export_split",
             "send_to_skitch",
             "send_to_machine",
             "undo",
@@ -2535,7 +2541,6 @@ impl Studio {
             "save_to_library" => self.tool_save_to_library(args),
             "edit_library" => self.tool_edit_library(args),
             "export_sizes" => self.tool_export_sizes(args),
-            "export_split" => self.tool_export_split(args),
             "send_to_skitch" => self.tool_send_to_skitch(),
             "send_to_machine" => self.tool_send_to_machine(args),
             "machine_status" => Ok(ToolResult::json(
@@ -5233,6 +5238,41 @@ mod tests {
     }
 
     #[test]
+    fn export_template_can_split_pages_and_choose_overlap() {
+        let mut s = Studio::with_file(None, None);
+        ok(s.run_tool("add_svg", &json!({ "svg": BADGE, "width_mm": 260.0 })));
+        let dir = std::env::temp_dir().join(format!("zigzag-pdf-split-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("split.pdf");
+        let p = out.to_str().unwrap();
+        let r = s.run_tool(
+            "export",
+            &json!({ "format": "template", "path": p, "split_pages": true, "overlap_mm": 5.0 }),
+        );
+        assert!(!r.is_error, "{}", text(&r));
+        let said = text(&r);
+        assert!(said.contains("Split across ") && said.contains(" pages."), "{said}");
+        let pdf = String::from_utf8_lossy(&std::fs::read(&out).unwrap()).to_string();
+        assert!(pdf.contains("/Count 4"), "{pdf}");
+        let r = s.run_tool(
+            "export",
+            &json!({ "format": "template", "path": p, "split_pages": false }),
+        );
+        assert!(r.is_error && text(&r).contains("doesn't fit"), "{}", text(&r));
+        let r = s.run_tool(
+            "export",
+            &json!({ "format": "template", "path": p, "overlap_mm": 101 }),
+        );
+        assert!(r.is_error && text(&r).contains("between 0 and 100"), "{}", text(&r));
+        let r = s.run_tool(
+            "export",
+            &json!({ "format": "template", "path": p, "split_pages": "yes" }),
+        );
+        assert!(r.is_error && text(&r).contains("split_pages"), "{}", text(&r));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn export_template_refuses_bad_input() {
         let mut s = Studio::with_file(None, None);
         let dir = std::env::temp_dir().join(format!("zigzag-pdf-bad-{}", std::process::id()));
@@ -6111,7 +6151,7 @@ mod tests {
         assert!(remote_refuses(Scope::Edit, "make_filled_shape").is_none());
         assert!(read.iter().all(|n| edit.contains(n)));
         for n in [
-            "open_file", "save", "export", "export_names", "export_sizes", "export_split", "place_file", "trace_image",
+            "open_file", "save", "export", "export_names", "export_sizes", "place_file", "trace_image",
             "reference_shapes", "send_to_machine", "send_to_skitch", "machine_status",
             "offer_choices", "ask_teach_or_do", "teach", "make_picture",
             "save_to_library", "edit_library",

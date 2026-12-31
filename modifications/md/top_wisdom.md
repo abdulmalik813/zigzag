@@ -76,18 +76,6 @@ already selected, in which case it reads that printer's file list again).
   flag, skipping that check.
 - Multiple selected files are queued; each one is checked in turn against
   the refreshed list.
-- Split Large Design's **Upload to Printer** exports DST tiles (Top Wisdom
-  printers take DST) and queues them with short printer names (`R1C1.dst`,
-  `R1C2.dst`, …) while the files on disk keep their
-  `{stem}_row{row}_col{col}.dst` names. A queue can wait before a printer is
-  connected: Top Wisdom Connect opens, searches or connects, and starts the
-  upload when a printer answers. Waiting files do not block the search or
-  connection.
-- Real printer check at `192.168.2.43:222`: uploading a split folder as PES
-  (`R1C1.pes`) failed: the printer closed the connection on the first chunk
-  and port 222 stopped answering until the printer was restarted. The same
-  split exported as DST uploaded all four tiles (`R1C1.dst` to `R2C2.dst`)
-  and the refreshed file list showed them beside `mosaic.dst`.
 
 ## Decoded EMB Link protocol (for reference)
 
@@ -169,14 +157,13 @@ Changed files (full copies, overlaid on the upstream files):
   - (`hoop_shapes` now owns the combined `src/studio/settings.rs` copy and
     keeps these changes on top.)
 
-Shared file, owned by `split_large`:
+Changed file, owned by `top_wisdom`:
 
-- `src/studio/file_dialog.rs` keeps the Top Wisdom handlers:
-  - adds `Then::TopWisdomUpload` (multi-file open) and `Then::TopWisdomDownload`
-    (single save)
-  - routes multiple picked paths to `Studio::top_wisdom_upload_files`, and
-    save-dialog cancellation/success to `Studio::top_wisdom_download_chosen`
-  - marks both as callers that do not change or teach a document
+- `modifications/top_wisdom/src/studio/file_dialog.rs` keeps the Top Wisdom
+  save-and-upload handler:
+  - adds `Then::TopWisdomSaveAndUpload { tab }`
+  - marks it as a caller that does not change or teach a document
+  - after a successful save, calls `Studio::top_wisdom_prepare_upload`
 
 `Panel` keeps its port in a field (default 222) so tests can point the page
 at a mock server on an ephemeral localhost port; no production code changes
@@ -537,22 +524,14 @@ Merged upstream 0.1.29 into the overlay copies of
 and `po/zigzag.pot`, with this modification's changes kept on top:
 
 - `settings.rs` keeps the Top Wisdom settings section.
-- `split_large`'s `file_dialog.rs` copy keeps the Top Wisdom save-and-upload
-  dialog and also carries upstream's agent attachment dialog.
+- `file_dialog.rs` keeps the Top Wisdom save-and-upload dialog and also
+  carries upstream's agent attachment dialog.
 - The translation catalogs were regenerated with `ZIGZAG_UPDATE_PO=1`. They
   keep the fork's strings, add upstream 0.1.29's strings and use the merged
   template order.
 
-Focused checks passed with overlays applied: `language::` (17 tests),
-`top_wisdom::` (27 tests) and the split tests (5 tests).
-
-## split_large catalog update
-
-split_large adds two interface strings for Split Large Design (the neutral
-"One file for each tile…" caption and the PDF template hint). The shared
-catalogs in `modifications/top_wisdom/po/` were regenerated with
-`ZIGZAG_UPDATE_PO=1` and the new entries filled with English placeholder
-translations in all 16 languages. The template now has 4,001 active entries.
+Focused checks passed with overlays applied: `language::` (17 tests) and
+`top_wisdom::` (26 tests).
 
 ## Freebuff strings removed
 
