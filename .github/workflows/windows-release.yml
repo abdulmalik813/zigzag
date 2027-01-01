@@ -177,10 +177,19 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $targetTar = Join-Path $dir 'target.tar.gz'
           $cargoTar = Join-Path $dir 'cargo.tar.gz'
-          tar.exe -czf $targetTar -C $PWD 'target/x86_64-pc-windows-msvc/release'
-          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the compiled crates.' }
-          tar.exe -czf $cargoTar -C $env:USERPROFILE '.cargo/registry'
-          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the downloaded crates.' }
+          $env:ZIGZAG_TARGET_TAR = $targetTar
+          $env:ZIGZAG_CARGO_TAR = $cargoTar
+          @'
+          import os, tarfile
+          with tarfile.open(os.environ['ZIGZAG_TARGET_TAR'], 'w:gz', compresslevel=1) as t:
+              t.add('target/x86_64-pc-windows-msvc/release', arcname='target/x86_64-pc-windows-msvc/release')
+              names = t.getnames()
+          if not any('/release/deps/' in n for n in names):
+              raise SystemExit('The compiled crates folder is missing from the cache.')
+          with tarfile.open(os.environ['ZIGZAG_CARGO_TAR'], 'w:gz', compresslevel=1) as t:
+              t.add(os.path.join(os.environ['USERPROFILE'], '.cargo', 'registry'), arcname='.cargo/registry')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the build cache.' }
           $env:GH_TOKEN | crane.exe auth login ghcr.io -u ${{ github.actor }} --password-stdin
           crane.exe append -f $targetTar -f $cargoTar -t $ref
           if ($LASTEXITCODE -ne 0) { throw 'Could not push the build cache image.' }
