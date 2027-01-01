@@ -15,7 +15,7 @@ use eframe::egui::{self, Vec2};
 use std::path::PathBuf;
 use zigzag::document::{DEFAULT_MIN_STITCH_MM, DEFAULT_SPM, HOOP_SIDE_MM, MIN_STITCH_MM, SPM};
 use zigzag::formats::{Lock, LockStyle, MACHINE_FORMATS};
-use zigzag::hoop::{Hoop, HoopShape};
+use zigzag::hoop::{Hoop, HoopShape, MAX_RADIUS_MM};
 use zigzag::machine::profile::{self, Profile};
 use zigzag::{i18n::tr, tr, trn};
 
@@ -993,7 +993,7 @@ impl NewHoop {
 }
 
 /// Corner radius range for a rounded square hoop, mm.
-const HOOP_RADIUS_MM: std::ops::RangeInclusive<f64> = 0.5..=500.0;
+const HOOP_RADIUS_MM: std::ops::RangeInclusive<f64> = 0.5..=MAX_RADIUS_MM;
 
 /// The Settings window: whether it's open, and where in it you are.
 #[derive(Clone, Debug, Default)]
@@ -4300,6 +4300,16 @@ mod tests {
         assert_eq!(
             tiny.hoop(),
             Some(Hoop::new(20.0, 20.0, HoopShape::Rounded { radius: 0.5 }))
+        );
+        // A hoop and corner radius bigger than 1000 mm are allowed.
+        let big = NewHoop {
+            size: (5000.0, 5000.0),
+            kind: NewHoopKind::Rounded,
+            radius: 2000.0,
+        };
+        assert_eq!(
+            big.hoop(),
+            Some(Hoop::new(5000.0, 5000.0, HoopShape::Rounded { radius: 2000.0 }))
         );
     }
 

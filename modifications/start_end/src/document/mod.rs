@@ -234,7 +234,7 @@ pub const MIN_STITCH_MM: std::ops::RangeInclusive<f64> = 0.1..=1.0;
 pub const DEFAULT_HOOP: (f64, f64) = (100.0, 100.0);
 
 /// The sides a hoop can have (mm).
-pub const HOOP_SIDE_MM: std::ops::RangeInclusive<f64> = 10.0..=1000.0;
+pub const HOOP_SIDE_MM: std::ops::RangeInclusive<f64> = crate::hoop::SIDE_MM;
 
 /// Files up to 0.1.2 named the hoop by its place in the editor's list of
 /// three.
@@ -4270,6 +4270,8 @@ mod tests {
             assert_eq!(s.hoop, size, "hoop={old}");
         }
         assert_eq!(parse_hoop("130 × 180"), Some((130.0, 180.0)));
+        assert_eq!(parse_hoop("2000 × 1500"), Some((2000.0, 1500.0)));
+        assert_eq!(parse_hoop("5001x100"), None);
         assert_eq!(parse_hoop("130"), None);
     }
 

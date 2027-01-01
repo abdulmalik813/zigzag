@@ -12,6 +12,8 @@ In **Settings › Machines**, a machine's **Hoops** part can now add hoops as:
 The shape menu sits in the **Add** row, followed by the size fields and the
 **Add Hoop** button. Choosing **Circle** shows one **Diameter** field instead
 of width and height. Choosing **Rounded square** shows a **Radius** field.
+Hoops and the design board can be larger than 1000 × 1000 mm, up to
+5000 × 5000 mm, and a rounded hoop's corner radius can be up to 2500 mm.
 
 A square adds to the machine's plain hoop list. A rounded square or circle
 adds to its shaped hoop list, so it appears in the Hoop menu and is used for
@@ -28,7 +30,7 @@ Overlay folder: `modifications/hoop_shapes/`
   settings section on top.
   - Adds `NewHoopKind` (`Square`, `Rounded`, `Circle`) and `NewHoop` (size,
     kind and radius) for the state of the Add row. Radius is clamped to
-    0.5 mm through half the shorter side (at most 500 mm).
+    0.5 mm through half the shorter side (at most 2500 mm).
   - The Add row has a **Shape** menu, width and height fields (or one
     **Diameter** field for a circle), a **Radius** field for a rounded square,
     and **Add Hoop**.
@@ -46,6 +48,17 @@ Overlay folder: `modifications/hoop_shapes/`
     to `hoops`; other shapes go to `shaped_hoops`. A duplicate changes
     nothing.
   - New test `adding_hoops_keeps_squares_and_shapes_apart`.
+- `modifications/hoop_shapes/src/hoop.rs` — raises the hoop side range from
+  10–1000 mm to 10–5000 mm and the rounded corner radius to 2500 mm, with
+  `SIDE_MM` and `MAX_RADIUS_MM` as the shared limits. Tests cover hoops and
+  radii above 1000 mm and reject those above the new maximum.
+- `modifications/hoop_shapes/src/main.rs`, `src/studio/sizes.rs`,
+  `src/editor/tools/agent.rs` — update the custom hoop error messages to
+  10 to 5000 mm; `modifications/print_split/src/studio/tools.rs` updates the
+  agent schema and its custom hoop test.
+- `modifications/hoop_shapes/src/studio/view_tools.rs` extends
+  `the_hoop_menu_has_the_standard_hoops_and_custom_takes_any_size` to check
+  that a 2000 × 1500 mm custom board is saved and read back.
 - `modifications/hoop_shapes/src/editor/machines.rs`
   - `shape_word` names a rounded hoop `rounded` in English and translated UI.
 - `modifications/hoop_shapes/src/studio/machines.rs`

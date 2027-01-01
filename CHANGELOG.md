@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Custom hoops and the design board can now be larger than 1000 × 1000 mm, up to 5000 × 5000 mm.
 - **File › Export › Split Large Design…** is removed.
 
 ## 0.1.44 — 2027-01-01
