@@ -269,10 +269,10 @@ The installer is [Inno Setup](https://jrsoftware.org/isinfo.php), from
 administrator rights (`%LOCALAPPDATA%\Programs\ZigZag`; `/ALLUSERS` on its
 command line installs for everyone), adds the Start menu shortcut, the
 `zigzag://` link and ZigZag in *Open with* for SVG and stitch files, and
-offers a desktop shortcut and `zigzag-cli` on the PATH. Before anything is
-uploaded the workflow installs it on the runner, checks the files, the PATH
-and the link, and uninstalls it again, so a broken installer fails the run
-instead of reaching the release.
+offers a desktop shortcut and `zigzag-cli` on the PATH. After the release is
+published, the workflow installs it on the runner, checks the files, the PATH
+and the link, and uninstalls it again. A broken installer marks the run as
+failed; run the workflow again after the fix to replace the files.
 
 ### In-app updates on Windows
 
@@ -299,7 +299,7 @@ directory and scope. A failed self-check or an exit before the first window in t
 first two minutes triggers recovery with the previous signed installer.
 A machine-wide installation can prompt for elevation during recovery too.
 
-Before uploading official Windows files, the release workflow runs
+After publishing the Windows release, the workflow runs
 `packaging/windows/verify-update.ps1` on the disposable Windows runner.
 For 0.1.26, the first release with the updater, the test stages the signed
 package, opens the installed editor with a sample drawing and checks its
@@ -311,11 +311,11 @@ uses a loopback release feed to download the candidate installer and its
 checksums. Windows UI Automation presses **Relaunch to Update**. The
 workflow checks the reopened drawing, version, registration, language,
 PATH, recovery installer and clean shutdown. If a baseline is missing or a
-check fails, the Windows upload stops. Fix the cause before retrying the
-Windows workflow. The Mac release is already published at this point.
-After upload, the workflow downloads the installer and checksum file
-again and compares both with the files that passed the trial. A readback
-failure flags the run for investigation and leaves the uploaded files in place.
+check fails, the run fails after the release is already public. Fix the cause,
+then run the Windows workflow again to replace the files.
+After publishing, the workflow downloads the installer and checksum file
+again and compares both with the uploaded files. A readback failure flags the
+run for investigation and leaves the published files in place.
 
 For an optional local Windows integration test, place the original installer,
 ZIP, checksum file and extracted ZIP for each of 0.1.24 and 0.1.25 under
@@ -401,8 +401,8 @@ how a tag from before the installer existed gets one.
 ### If the Mac flow never publishes the release
 
 Dispatch the Windows workflow manually with the tag. It creates the release
-as a draft if it isn't there yet, uploads the installer and zip, and leaves it draft so
-the Mac flow can finish it later (or so you can publish it by hand).
+if it isn't there yet, uploads the installer and zip, and publishes it at
+once, so the installer can be downloaded and tested during the run.
 
 ### Regenerate the Windows icon
 
