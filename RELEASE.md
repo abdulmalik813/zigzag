@@ -425,9 +425,25 @@ published with a release.
 ## Live release builds
 
 `.github/workflows/release-on-push.yml` runs when `Cargo.toml` on `main` has a
-new version. It creates the tag and a draft release, starts the Windows build
-(`windows-release.yml`), waits for it, and publishes the release. The web
-package build starts once the release is published.
+new version. It creates the tag and a draft release and starts the Windows
+build (`windows-release.yml`). The Windows build uploads the signed
+installer, zip and checksums, then publishes the release at once, so the
+download can be tested while the installer and update checks keep running.
+The web package build starts once the release is published.
+
+### Windows build cache image
+
+The Windows build stores its compiled output (`target/x86_64-pc-windows-msvc/release`)
+and the downloaded Cargo registry in a scratch image in GitHub Container
+Registry:
+
+```
+ghcr.io/<owner>/zigzag/build-cache:windows-x86_64-msvc
+```
+
+The workflow uses `crane` on the Windows runner to pull the image's tar layer
+and extract it, and to push a new layer after each build. It does not run a
+Linux container. The first build has no image and builds from scratch.
 release tag: ZigZag's machine-file engine (read, check, fix and convert
 PES, PEC, DST, EXP, JEF and VP3) as WebAssembly with a JavaScript wrapper,
 for other web projects. Nothing needs doing by hand: publishing the

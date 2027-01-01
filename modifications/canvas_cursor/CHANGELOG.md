@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.44 — 2027-01-01
+
+- A release is now published as soon as its Windows build is signed, so the
+  download can be tested while the installer and update checks continue.
+- Windows release builds reuse compiled crates and downloaded Cargo crates
+  saved in a build cache image, so later builds are faster.
+
 ## 0.1.43 — 2027-01-01
 
 - Releases are built for Windows only. Linux downloads are no longer

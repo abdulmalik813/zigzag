@@ -21,6 +21,8 @@ on:
 
 permissions:
   contents: write
+  # The build cache image is stored as a package.
+  packages: write
   # Signing in to Azure without a stored password (OpenID Connect).
   id-token: write
 
@@ -81,16 +83,24 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          # Keep the release build cache between runs. The action normalizes
-          # the package version, so a version bump still hits it.
-          key: windows-x86_64-msvc
-          cache-on-failure: true
-          cache-workspace-crates: true
-          # Also cache crates that are not dependencies, such as installed tools.
-          cache-all-crates: true
+      - name: Install crane
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'crane'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $base = 'https://github.com/google/go-containerregistry/releases/download/v0.22.1'
+          $archive = Join-Path $dir 'go-containerregistry_Windows_x86_64.tar.gz'
+          $sums = Join-Path $dir 'checksums.txt'
+          Invoke-WebRequest -Uri "$base/go-containerregistry_Windows_x86_64.tar.gz" -OutFile $archive
+          Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sums
+          $line = Select-String -Path $sums -Pattern 'go-containerregistry_Windows_x86_64\.tar\.gz$' | Select-Object -First 1
+          if (-not $line) { throw 'No checksum for the crane archive.' }
+          $want = ($line.Line -split '\s+')[0].ToLower()
+          $got = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $want) { throw 'The crane archive has the wrong checksum.' }
+          tar.exe -xzf $archive -C $dir crane.exe
+          "$dir" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$dir\crane.exe" version
 
       - name: Regenerate AppIcon.ico
         shell: pwsh
@@ -101,6 +111,31 @@ jobs:
       - name: Apply modifications
         shell: bash
         run: bash modifications/apply.sh apply
+
+      # The compiled release output and downloaded crates come from a small
+      # Linux image in GitHub's package registry. It only stores two tar
+      # layers; no Linux program runs on this runner.
+      - name: Restore the build cache image
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          workspace=$(cygpath -u "$GITHUB_WORKSPACE")
+          ref="ghcr.io/${GITHUB_REPOSITORY,,}/build-cache:windows-x86_64-msvc"
+          printf '%s' "$GH_TOKEN" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if ! crane export "$ref" - | tar -x -C "$workspace"; then
+            echo "No build cache image yet."
+            exit 0
+          fi
+          if [ -d "$workspace/.cargo/registry" ]; then
+            mkdir -p "$HOME/.cargo"
+            rm -rf "$HOME/.cargo/registry"
+            mv "$workspace/.cargo/registry" "$HOME/.cargo/registry"
+          fi
+          rm -rf "$workspace/.cargo"
+          echo "Restored the build cache image."
 
       - name: Build release binaries
         shell: pwsh
@@ -120,6 +155,28 @@ jobs:
         if: always()
         shell: bash
         run: bash modifications/apply.sh revert
+
+      # Keep the compiled crates for the next release as two tar layers in a
+      # scratch image. The runner needs no Linux container to do this.
+      - name: Save the build cache image
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ref = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower())/build-cache:windows-x86_64-msvc"
+          $dir = Join-Path $env:RUNNER_TEMP 'zigzag-cache-layers'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $targetTar = Join-Path $dir 'target.tar.gz'
+          $cargoTar = Join-Path $dir 'cargo.tar.gz'
+          tar.exe -czf $targetTar -C $PWD 'target/x86_64-pc-windows-msvc/release'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the compiled crates.' }
+          tar.exe -czf $cargoTar -C $env:USERPROFILE '.cargo/registry'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the downloaded crates.' }
+          $env:GH_TOKEN | crane.exe auth login ghcr.io -u ${{ github.actor }} --password-stdin
+          crane.exe append -f $targetTar -f $cargoTar -t $ref
+          if ($LASTEXITCODE -ne 0) { throw 'Could not push the build cache image.' }
+          Remove-Item -Recurse -Force $dir
 
       - name: Stage release folder
         id: stage
@@ -248,6 +305,74 @@ jobs:
             "$($file.Name): signed by $($sig.SignerCertificate.Subject)"
           }
 
+      - name: Checksums
+        id: sums
+        shell: pwsh
+        run: |
+          $sums = "dist\SHA256SUMS-windows.txt"
+          $lines = foreach ($file in @("${{ steps.package.outputs.zip }}", "${{ steps.package.outputs.setup }}")) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          # Unix line endings: with Windows ones, `shasum -c` on a Mac or
+          # Linux looks for a file whose name ends in a carriage return.
+          [IO.File]::WriteAllText((Join-Path $PWD $sums), (($lines -join "`n") + "`n"))
+          Get-Content $sums
+          "sums=$sums" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      # Publish the download first, so it can be tested at once. The checks
+      # below keep running after the files are on the release.
+      - name: Upload to GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.tag.outputs.tag }}"
+          # If the release doesn't exist yet (manual run before Mac flow),
+          # create it as a draft so the upload has somewhere to go.
+          $null = gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo ${{ github.repository }} --draft `
+              --title "ZigZag ${{ steps.tag.outputs.version }}"
+          }
+          gh release upload $tag --repo ${{ github.repository }} --clobber `
+            "${{ steps.package.outputs.setup }}" "${{ steps.package.outputs.zip }}" `
+            "${{ steps.sums.outputs.sums }}"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.tag.outputs.tag }}"
+          $isDraft = gh release view $tag --repo ${{ github.repository }} --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -ne 0) { throw "Could not read release $tag." }
+          if ($isDraft -eq 'true') {
+            gh release edit $tag --repo ${{ github.repository }} --draft=false --latest
+          } else {
+            gh release edit $tag --repo ${{ github.repository }} --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish release $tag." }
+
+      - name: Verify the uploaded Windows update
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = '${{ steps.tag.outputs.tag }}'
+          $verify = Join-Path $env:RUNNER_TEMP 'uploaded-windows'
+          foreach ($file in @('${{ steps.package.outputs.setup }}', '${{ steps.sums.outputs.sums }}')) {
+            $name = Split-Path $file -Leaf
+            $expected = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            foreach ($attempt in 1..3) {
+              gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern $name --dir $verify --clobber
+              if ($LASTEXITCODE -eq 0 -and
+                  (Get-FileHash -LiteralPath (Join-Path $verify $name) -Algorithm SHA256).Hash -eq $expected) { break }
+              if ($attempt -eq 3) { throw "Could not verify the uploaded $name for $tag." }
+              Start-Sleep -Seconds 10
+            }
+          }
+
       # Install, look at what the installer left, and uninstall, on the
       # runner: a broken installer never reaches the release.
       - name: Try the installer
@@ -308,21 +433,6 @@ jobs:
           if ((PathEntries) -contains $dir) { throw "The uninstaller left ZigZag on the PATH." }
           if (Test-Path $link) { throw "The uninstaller left the zigzag:// link behind." }
 
-      - name: Checksums
-        id: sums
-        shell: pwsh
-        run: |
-          $sums = "dist\SHA256SUMS-windows.txt"
-          $lines = foreach ($file in @("${{ steps.package.outputs.zip }}", "${{ steps.package.outputs.setup }}")) {
-            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
-            "$hash  $(Split-Path $file -Leaf)"
-          }
-          # Unix line endings: with Windows ones, `shasum -c` on a Mac or
-          # Linux looks for a file whose name ends in a carriage return.
-          [IO.File]::WriteAllText((Join-Path $PWD $sums), (($lines -join "`n") + "`n"))
-          Get-Content $sums
-          "sums=$sums" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
       # 0.1.26 is the first Windows updater. Exercise its helper even
       # when the person installing the update skipped several releases.
       - name: Find previous stable Windows release
@@ -358,42 +468,6 @@ jobs:
           $baselines = @('0.1.26', '${{ steps.baseline.outputs.previous }}') | Select-Object -Unique
           foreach ($baseline in $baselines) {
             & .\packaging-ref\packaging\windows\verify-update.ps1 -Version '${{ steps.tag.outputs.version }}' -Baseline $baseline
-          }
-
-      - name: Upload to GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
-        run: |
-          $tag = "${{ steps.tag.outputs.tag }}"
-          # If the release doesn't exist yet (manual run before Mac flow),
-          # create it as a draft so the upload has somewhere to go.
-          $null = gh release view $tag --repo ${{ github.repository }} 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --repo ${{ github.repository }} --draft `
-              --title "ZigZag ${{ steps.tag.outputs.version }}"
-          }
-          gh release upload $tag --repo ${{ github.repository }} --clobber `
-            "${{ steps.package.outputs.setup }}" "${{ steps.package.outputs.zip }}" `
-            "${{ steps.sums.outputs.sums }}"
-
-      - name: Verify the uploaded Windows update
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
-        run: |
-          $tag = '${{ steps.tag.outputs.tag }}'
-          $verify = Join-Path $env:RUNNER_TEMP 'uploaded-windows'
-          foreach ($file in @('${{ steps.package.outputs.setup }}', '${{ steps.sums.outputs.sums }}')) {
-            $name = Split-Path $file -Leaf
-            $expected = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
-            foreach ($attempt in 1..3) {
-              gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern $name --dir $verify --clobber
-              if ($LASTEXITCODE -eq 0 -and
-                  (Get-FileHash -LiteralPath (Join-Path $verify $name) -Algorithm SHA256).Hash -eq $expected) { break }
-              if ($attempt -eq 3) { throw "Could not verify the uploaded $name for $tag." }
-              Start-Sleep -Seconds 10
-            }
           }
 
       - name: Artifact for retries
