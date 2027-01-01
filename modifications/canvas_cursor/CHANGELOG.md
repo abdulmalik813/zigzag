@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.43 — 2027-01-01
+
+- Releases are built for Windows only. Linux downloads are no longer
+  published, so a release does not wait for a Linux build.
+- Release builds now keep more in the build cache, so later releases build
+  faster.
+
 ## 0.1.42 — 2027-01-01
 
 - **Print Template** now has a **Print…** button: it writes a temporary PDF

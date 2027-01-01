@@ -31,6 +31,9 @@ jobs:
     # One name for Azure to trust whatever tag or branch the run is at
     # (RELEASE.md, "Signing").
     environment: windows-release
+    env:
+      # Smaller build output, so more of it fits in the cache.
+      CARGO_INCREMENTAL: 0
     steps:
       - name: Resolve tag
         id: tag
@@ -86,6 +89,8 @@ jobs:
           key: windows-x86_64-msvc
           cache-on-failure: true
           cache-workspace-crates: true
+          # Also cache crates that are not dependencies, such as installed tools.
+          cache-all-crates: true
 
       - name: Regenerate AppIcon.ico
         shell: pwsh

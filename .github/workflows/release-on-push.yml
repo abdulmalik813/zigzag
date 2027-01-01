@@ -1,10 +1,10 @@
 name: Release on push
 
 # A push to main prepares a drafted release for the version in Cargo.toml,
-# starts the Windows and Linux release builds for it, and publishes the
-# release after both builds pass. The Tests workflow runs at the same time
-# and does not block the release. Bump the version in Cargo.toml to release a
-# new version. A push with a version that is already published does nothing.
+# starts the Windows release build for it, and publishes the release after
+# the build passes. The Tests workflow runs at the same time and does not
+# block the release. Bump the version in Cargo.toml to release a new version.
+# A push with a version that is already published does nothing.
 
 on:
   push:
@@ -99,10 +99,10 @@ jobs:
           fi
 
       # A release made with GITHUB_TOKEN does not start workflows that wait
-      # for release events, so the Windows and Linux builds are started by
-      # hand. They upload their files to the draft release. Tests run in
-      # parallel from the push and do not block the release.
-      - name: Start the Windows and Linux release builds
+      # for release events, so the Windows build is started by hand. It
+      # uploads its files to the draft release. Tests run in parallel from
+      # the push and do not block the release.
+      - name: Start the Windows release build
         id: dispatch
         if: steps.prepare.outputs.skip != 'true'
         env:
@@ -114,7 +114,6 @@ jobs:
           set -euo pipefail
           echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           gh workflow run windows-release.yml --ref main -f tag="$TAG"
-          gh workflow run linux-release.yml --ref main -f tag="$TAG" -f publish=true
 
       - name: Wait for the release builds
         if: steps.prepare.outputs.skip != 'true'
@@ -129,7 +128,7 @@ jobs:
           while true; do
             complete=0
             failed=""
-            for workflow in windows-release.yml linux-release.yml; do
+            for workflow in windows-release.yml; do
               info=$(gh run list --workflow "$workflow" --event workflow_dispatch \
                 --branch main --limit 30 \
                 --json databaseId,headSha,status,conclusion,createdAt |
@@ -158,7 +157,7 @@ jobs:
               echo "Release build failed:$failed. The release stays a draft." >&2
               exit 1
             fi
-            if [[ "$complete" -eq 2 ]]; then
+            if [[ "$complete" -eq 1 ]]; then
               break
             fi
             if (( $(date +%s) > deadline )); then

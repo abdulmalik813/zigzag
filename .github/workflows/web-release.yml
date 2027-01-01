@@ -115,6 +115,9 @@ jobs:
             source/wasm/editor/icons -> target
           key: web
           cache-on-failure: true
+          # Cache the registry and the tools installed with cargo, such as
+          # wasm-bindgen-cli, so they are not rebuilt on every release.
+          cache-all-crates: true
 
       # The editor's JavaScript glue (wasm/editor), at the version its
       # Cargo.toml pins; binaryen's wasm-opt makes both modules smaller.

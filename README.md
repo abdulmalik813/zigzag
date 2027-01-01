@@ -92,17 +92,6 @@ ask for administrator approval if you installed for everyone. If you have
 0.1.25 or earlier, run the new installer once. Portable ZIP copies still
 open the GitHub release page.
 
-### Linux
-
-**[Download ZigZag for Linux](https://github.com/simpsoka/zigzag/releases/latest)**
-— the `ZigZag-<version>-x86_64-linux.tar.gz` asset on the latest release.
-
-For x86-64 Linux desktops with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+),
-X11 or Wayland, and OpenGL. Extract the archive and run `./zigzag-studio`
-inside the extracted folder. It also includes the `zigzag` CLI and
-`zigzag-mcp` bridge; no Rust installation is needed. See the included
-`README.txt` for runtime dependencies and Bluetooth setup.
-
 ### iPad
 
 **[ZigZag on the App Store](https://apps.apple.com/us/app/zigzag-embroidery/id6841150393)**

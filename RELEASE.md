@@ -3,9 +3,9 @@
 Downloads live in [GitHub Releases](https://github.com/simpsoka/zigzag/releases).
 The README uses a stable `releases/latest/download/ZigZag.dmg` link for the
 Mac download; every release includes that filename, a versioned DMG, and
-`SHA256SUMS.txt`. GitHub Actions attach the Windows installer and zip, the
-Linux tarball and the web package to the same release — one release page
-and one source tag for all platforms.
+`SHA256SUMS.txt`. GitHub Actions attach the Windows installer and zip, and
+the web package to the same release — one release page and one source tag
+for all platforms.
 Build products stay in the ignored `dist/` directory, outside Git history.
 
 ## Optional Store distribution
@@ -418,39 +418,16 @@ harmless as long as the source PNG is up to date.
 
 ## Linux
 
-`.github/workflows/linux-release.yml` builds the editor, CLI, and MCP bridge
-with `gui,ble,connect-direct` from the published release tag. It runs on
-`ubuntu-24.04` inside an Ubuntu 22.04 container, keeping the glibc
-requirement at 2.35. The first supported architecture is x86-64
-(`x86_64-unknown-linux-gnu`).
+Linux release builds are removed. The `packaging/linux` scripts stay in the
+repository for building a Linux copy by hand, but no Linux download is
+published with a release.
 
-A push to `main` that bumps the version in `Cargo.toml` starts this workflow
-alongside the Windows release build. `release-on-push.yml` waits for both
-builds before it publishes the release as the latest one.
+## Live release builds
 
-The workflow uploads `ZigZag-<version>-x86_64-linux.tar.gz` and
-`SHA256SUMS-linux.txt`. The archive includes all three executable files,
-licenses, dependency notices, and Linux installation instructions. Before
-uploading, it extracts the archive, checks shared libraries, tests CLI
-conversion and import, initializes the headless MCP bridge, and launches
-the graphical editor under Xvfb with software OpenGL to capture a screenshot.
-The screenshot and logs are saved as a separate Actions artifact.
-
-To add Linux binaries to an existing release or retry a build:
-
-```sh
-gh workflow run linux-release.yml --ref main -f tag=v0.1.3 -f publish=true
-```
-
-The release must already exist. The build always checks out its tag, while
-the packaging scripts come from the workflow revision, so it can also
-build releases made before this workflow existed. Re-running replaces only
-the Linux archive and checksum file. Set `publish=false` to build and test
-without uploading to the release; the archive remains an Actions artifact.
-
-## Web package
-
-`.github/workflows/web-release.yml` builds `wasm/` from the published
+`.github/workflows/release-on-push.yml` runs when `Cargo.toml` on `main` has a
+new version. It creates the tag and a draft release, starts the Windows build
+(`windows-release.yml`), waits for it, and publishes the release. The web
+package build starts once the release is published.
 release tag: ZigZag's machine-file engine (read, check, fix and convert
 PES, PEC, DST, EXP, JEF and VP3) as WebAssembly with a JavaScript wrapper,
 for other web projects. Nothing needs doing by hand: publishing the
@@ -550,12 +527,6 @@ For the Windows installer and zip:
 ```sh
 shasum -a 256 --ignore-missing -c SHA256SUMS-windows.txt   # on Mac or Linux
 certutil -hashfile ZigZag-<version>-x86_64-windows-setup.exe SHA256   # on Windows
-```
-
-For the Linux tarball, download its checksum file alongside it and run:
-
-```sh
-sha256sum --check SHA256SUMS-linux.txt
 ```
 
 For the web package, the same with its checksum file:
