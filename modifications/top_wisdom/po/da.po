@@ -13479,6 +13479,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "Kun maskinfiler. Udskriv et stort design på papir ved at lukke dette vindue og bruge Arkiv › Udskriv › Skabelon …"
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "Kolonner"
@@ -13486,10 +13490,6 @@ msgstr "Kolonner"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14399,20 +14399,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "Udskriv i faktisk størrelse (100 %), sæt siderne sammen ved overlapningen; det lille kryds i en cirkel viser, hvor designet begynder at sy."
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "Udskriv i faktisk størrelse (100%), og ret så krydset ind efter rammens midtermærker."
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "Udskriv…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "Gem PDF …"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "Gemte skabelonen i {file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Kunne ikke gemme skabelonen: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "PDF-fremviseren kunne ikke åbnes: vælg Gem PDF … for at beholde filen."
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "Skabelonen er åbnet til udskrivning"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "Gemte skabelonen i {file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

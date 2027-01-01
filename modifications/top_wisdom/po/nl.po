@@ -13482,6 +13482,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "Alleen machinebestanden. Sluit dit venster en gebruik Archief › Afdrukken › Sjabloon… om een groot ontwerp op papier af te drukken."
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "Kolommen"
@@ -13489,10 +13493,6 @@ msgstr "Kolommen"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14402,20 +14402,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "Druk op ware grootte (100%) af en verbind de pagina's bij de overlapping; het kleine kruis in een cirkel geeft aan waar het ontwerp begint met borduren."
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "Print op ware grootte (100%) en leg het kruis op de middenmarkeringen van het raam."
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "Afdrukken…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "Bewaar PDF…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "Sjabloon bewaard in {file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Sjabloon kon niet bewaard worden: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "De PDF-viewer kon niet worden geopend: gebruik Bewaar PDF… om het bestand te houden."
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "Sjabloon geopend om af te drukken"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "Sjabloon bewaard in {file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

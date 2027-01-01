@@ -13336,6 +13336,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "기계 파일만 저장됩니다. 큰 디자인을 종이에 인쇄하려면 이 창을 닫고 파일 › 프린트 › 템플릿…을 사용하세요."
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "열"
@@ -13343,10 +13347,6 @@ msgstr "열"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14252,20 +14252,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "실제 크기(100%)로 인쇄하고 겹치는 부분에서 페이지를 이어 붙이세요. 원 안의 작은 십자가 디자인의 박기 시작 위치를 표시합니다."
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "실제 크기(100%)로 인쇄한 뒤 십자를 자수틀의 중심 표시에 맞추세요."
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "프린트…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "PDF 저장…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "템플릿을 저장했습니다: {file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "템플릿을 저장할 수 없습니다: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "PDF 뷰어를 열지 못했습니다: 파일을 보관하려면 PDF 저장…을 사용하세요."
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "인쇄할 템플릿을 열었습니다"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "템플릿을 저장했습니다: {file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

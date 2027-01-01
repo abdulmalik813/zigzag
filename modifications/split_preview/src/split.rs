@@ -18,15 +18,9 @@
 //! Each stitch starts at that corner and runs into the tile, is sewn first in
 //! the first thread color and is trimmed before the design. A mark is left
 //! out if its tile is too small to hold the 2 mm stitch from that corner.
-//!
-//! With `pdf` as the extension, each tile is a to-scale template page: a
-//! single-line border round the tile, the stitches in their thread colours,
-//! and a square with an X on the previous tile where the next tile starts
-//! (the top-left corner of the tile to its right or below).
 
 use crate::design::{Block, Design, Run};
 use crate::formats::ExportOptions;
-use crate::formats::pdf::{self, Align, Mark, Sheet};
 use crate::geom::{Bounds, P};
 use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
@@ -231,10 +225,10 @@ pub fn tile_design(design: &Design, tile: &Tile) -> Option<Design> {
 }
 
 /// Write one file for each tile into `folder`, named [`file_name`]. `ext` is a
-/// machine format, or `pdf` for a to-scale template page. Machine tiles get
-/// the removable alignment stitches from [`add_alignment_marks`]. A tile with
-/// no stitches is skipped. `progress` is called with (tiles done, tiles in all)
-/// after each tile, and `stop` is checked before each tile.
+/// machine format. Each tile gets the removable alignment stitches from
+/// [`add_alignment_marks`]. A tile with no stitches is skipped. `progress` is
+/// called with (tiles done, tiles in all) after each tile, and `stop` is
+/// checked before each tile.
 pub fn write(
     design: &Design,
     plan: &Plan,
@@ -262,17 +256,10 @@ pub fn write(
         };
         let name = file_name(stem, ext, tile.row + 1, tile.col + 1);
         let path = folder.join(&name);
-        if ext.eq_ignore_ascii_case("pdf") {
-            let bytes = pdf::write(&tile_sheet(&part, plan, tile, stem, &filled));
-            crate::safe_write::write(&path, &bytes)
-                .with_context(|| format!("writing {}", path.display()))?;
-            out.files.push(path);
-        } else {
-            add_alignment_marks(&mut part, plan, tile, &filled);
-            let made = crate::formats::write_file_with(&part, ext, opt, &path)
-                .with_context(|| format!("writing {}", path.display()))?;
-            out.files.push(made.into_iter().next().unwrap_or(path));
-        }
+        add_alignment_marks(&mut part, plan, tile, &filled);
+        let made = crate::formats::write_file_with(&part, ext, opt, &path)
+            .with_context(|| format!("writing {}", path.display()))?;
+        out.files.push(made.into_iter().next().unwrap_or(path));
         out.written += 1;
         progress(out.written + out.skipped, total);
     }
@@ -435,140 +422,6 @@ fn clip_segment(a: P, b: P, min: P, max: P) -> Option<(f64, f64)> {
         return None;
     }
     Some((t0.clamp(0.0, 1.0), t1.clamp(0.0, 1.0)))
-}
-
-/// Space around the tile on a PDF template page (mm).
-const PDF_MARGIN_MM: f64 = 10.0;
-/// Room above and below the tile for the header and footer (mm).
-const PDF_BAND_MM: f64 = 8.0;
-/// The narrowest PDF page, so the header and footer stay readable (mm).
-const PDF_MIN_WIDTH_MM: f64 = 100.0;
-/// Width of the border round the tile (mm).
-const PDF_BORDER_MM: f64 = 0.3;
-/// Width of a stitch line on the template (mm).
-const PDF_STITCH_MM: f64 = 0.4;
-/// Half the side of the square that marks the next tile's start (mm).
-const PDF_MARK_HALF_MM: f64 = 3.0;
-/// Width of the square and its X (mm).
-const PDF_MARK_MM: f64 = 0.25;
-/// Header and footer text size (pt).
-const PDF_TEXT_PT: f64 = 9.0;
-
-/// A length in millimetres for the page's header, to 0.01 mm.
-fn mm_label(v: f64) -> String {
-    let r = (v * 100.0).round() / 100.0;
-    if (r - r.round()).abs() < 1e-9 {
-        format!("{}", r.round() as i64)
-    } else {
-        let s = format!("{r:.2}");
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    }
-}
-
-/// A header or footer line, centred, shrunk if it is wider than the room.
-fn pdf_caption(text: &str, x: f64, y: f64, room: f64) -> Mark {
-    let width = pdf::text_width_mm(text, PDF_TEXT_PT).max(1e-9);
-    let size_pt = PDF_TEXT_PT.min(PDF_TEXT_PT * room / width);
-    Mark::Text { at: P::new(x, y), size_pt, align: Align::Center, text: text.to_string() }
-}
-
-/// The square with an X that marks the next tile's starting point at `c`.
-fn next_start_marks(c: P) -> [Mark; 3] {
-    let h = PDF_MARK_HALF_MM;
-    let corners = [
-        c + P::new(-h, -h),
-        c + P::new(h, -h),
-        c + P::new(h, h),
-        c + P::new(-h, h),
-    ];
-    let line = |pts: Vec<P>, closed: bool| Mark::Line {
-        pts,
-        closed,
-        width_mm: PDF_MARK_MM,
-        rgb: [0, 0, 0],
-        dash_mm: None,
-    };
-    [
-        line(corners.to_vec(), true),
-        line(vec![corners[0], corners[2]], false),
-        line(vec![corners[1], corners[3]], false),
-    ]
-}
-
-/// The to-scale template page for one tile: custom page size, so a print at
-/// actual size has the tile's real dimensions. Stitches are mapped at
-/// 0.1 mm per design unit; the tile's middle is the page's drawing center.
-/// `filled` says which tiles have stitches, to leave out marks for an empty
-/// neighbour (no file is written for a tile with no stitches).
-fn tile_sheet(part: &Design, plan: &Plan, tile: &Tile, stem: &str, filled: &[bool]) -> Sheet {
-    let tw = tile.width() / 10.0;
-    let th = tile.height() / 10.0;
-    let width_mm = (tw + 2.0 * PDF_MARGIN_MM).max(PDF_MIN_WIDTH_MM);
-    let height_mm = th + 2.0 * (PDF_MARGIN_MM + PDF_BAND_MM);
-    let left = (width_mm - tw) / 2.0;
-    let top = PDF_MARGIN_MM + PDF_BAND_MM;
-    let middle = P::new(left + tw / 2.0, top + th / 2.0);
-    let on_page = |p: P| middle + P::new(p.x / 10.0, p.y / 10.0);
-    let mut marks = Vec::new();
-    for block in &part.blocks {
-        for run in &block.runs {
-            if run.pts.len() == 1 {
-                let c = on_page(run.pts[0]);
-                let r = PDF_STITCH_MM / 2.0;
-                let ring = (0..=12)
-                    .map(|i| {
-                        let a = std::f64::consts::TAU * i as f64 / 12.0;
-                        c + P::new(a.cos(), a.sin()) * r
-                    })
-                    .collect();
-                marks.push(Mark::Fill { rings: vec![ring], rgb: block.color });
-            } else if !run.pts.is_empty() {
-                marks.push(Mark::Line {
-                    pts: run.pts.iter().map(|&p| on_page(p)).collect(),
-                    closed: false,
-                    width_mm: PDF_STITCH_MM,
-                    rgb: block.color,
-                    dash_mm: None,
-                });
-            }
-        }
-    }
-    let lo = P::new(left, top);
-    let hi = P::new(left + tw, top + th);
-    marks.push(Mark::Line {
-        pts: vec![lo, P::new(hi.x, lo.y), hi, P::new(lo.x, hi.y)],
-        closed: true,
-        width_mm: PDF_BORDER_MM,
-        rgb: [0, 0, 0],
-        dash_mm: None,
-    });
-    // A square with an X centred on the next tile's starting point, drawn on
-    // this tile. The next tile's top-left corner lies in the overlap strip.
-    // Only a neighbour that gets a file is marked.
-    for (row, col) in [(tile.row, tile.col + 1), (tile.row + 1, tile.col)] {
-        let Some(index) = plan.index(row, col) else {
-            continue;
-        };
-        if !filled[index] {
-            continue;
-        }
-        let next = &plan.tiles[index];
-        let local = next.min - tile.center();
-        let c = middle + P::new(local.x / 10.0, local.y / 10.0);
-        marks.extend(next_start_marks(c));
-    }
-    let title = format!(
-        "{stem} · R{}C{} · {} × {} mm",
-        tile.row + 1,
-        tile.col + 1,
-        mm_label(tw),
-        mm_label(th)
-    );
-    let footer = "Print at actual size (100%). Measure the border to check the scale.";
-    let room = width_mm - 2.0 * PDF_MARGIN_MM;
-    marks.push(pdf_caption(&title, width_mm / 2.0, PDF_MARGIN_MM + 3.0, room));
-    marks.push(pdf_caption(footer, width_mm / 2.0, height_mm - PDF_MARGIN_MM - 0.8, room));
-    Sheet { width_mm, height_mm, marks }
 }
 
 #[cfg(test)]
@@ -962,210 +815,6 @@ mod tests {
         assert!(mark_stitch(at, right, MARK_STITCH_MM * 10.0 - 0.1).is_none());
         let mark = mark_stitch(at, right, MARK_STITCH_MM * 10.0).unwrap();
         assert_eq!(mark.pts, vec![at, P::new(MARK_STITCH_MM * 10.0, 0.0)]);
-    }
-
-    #[test]
-    fn pdf_tiles_are_to_scale_with_borders_and_next_start_marks() {
-        let d = two_colour_design();
-        let p = plan(
-            &d,
-            Split {
-                rows: 2,
-                cols: 2,
-                overlap_mm: 1.0,
-            },
-        )
-        .unwrap();
-        let (tw, th) = (p.tile_size().0 / 10.0, p.tile_size().1 / 10.0);
-        assert!(p.tile_size().0 <= 110.0, "tile fits with 1 mm overlap");
-        let mut checked = 0;
-        let filled = filled_tiles(&d, &p);
-        for tile in &p.tiles {
-            let tile = *tile;
-            let part = tile_design(&d, &tile).unwrap();
-            let sheet = tile_sheet(&part, &p, &tile, "Rose", &filled);
-            let width = (tw + 20.0).max(100.0);
-            assert!((sheet.width_mm - width).abs() < 1e-9);
-            assert!((sheet.height_mm - (th + 36.0)).abs() < 1e-9);
-            let left = (width - tw) / 2.0;
-            let top = 18.0;
-            // The page's custom size keeps 1:1 scale: check the MediaBox.
-            let bytes = pdf::write(&sheet);
-            assert!(bytes.starts_with(b"%PDF-1.4"));
-            let text = String::from_utf8_lossy(&bytes);
-            let box_text = format!(
-                "/MediaBox [0 0 {:.2} {:.2}]",
-                sheet.width_mm * 72.0 / 25.4,
-                sheet.height_mm * 72.0 / 25.4
-            );
-            assert!(text.contains(&box_text), "{box_text} missing");
-            assert!(
-                text.contains(&format!("Rose \\267 R{}C{}", tile.row + 1, tile.col + 1)),
-                "{text}"
-            );
-            // One single-line border round the tile.
-            let borders: Vec<_> = sheet
-                .marks
-                .iter()
-                .filter_map(|m| match m {
-                    Mark::Line { pts, closed, width_mm, rgb, .. }
-                        if *closed && pts.len() == 4 && (*width_mm - PDF_BORDER_MM).abs() < 1e-9 && *rgb == [0, 0, 0] =>
-                    {
-                        Some(pts)
-                    }
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(borders.len(), 1, "R{}C{}", tile.row + 1, tile.col + 1);
-            let mut b = Bounds::empty();
-            borders[0].iter().for_each(|&q| b.add(q));
-            assert!((b.min.x - left).abs() < 1e-9 && (b.max.x - (left + tw)).abs() < 1e-9);
-            assert!((b.min.y - top).abs() < 1e-9 && (b.max.y - (top + th)).abs() < 1e-9);
-            // Stitches are mapped at 0.1 mm per unit in the tile's thread colors.
-            let red = sheet
-                .marks
-                .iter()
-                .find_map(|m| match m {
-                    Mark::Line { pts, width_mm, rgb, .. }
-                        if (*width_mm - PDF_STITCH_MM).abs() < 1e-9 && *rgb == [200, 0, 0] =>
-                    {
-                        Some(pts)
-                    }
-                    _ => None,
-                })
-                .unwrap();
-            assert_eq!(red.len(), 2);
-            let mid_y = top + th / 2.0 + (0.0 - tile.center().y) / 10.0;
-            assert!((red[0].y - mid_y).abs() < 1e-9 && (red[1].y - mid_y).abs() < 1e-9);
-            // Next-start markers are independently expected in the overlap
-            // strips: right neighbour's top-left is the overlap mm inside the
-            // right border on the top border; below neighbour's is the overlap
-            // mm above the bottom border on the left border.
-            let mut expected = Vec::new();
-            if tile.col == 0 {
-                expected.push(P::new(left + tw - 1.0, top));
-            }
-            if tile.row == 0 {
-                expected.push(P::new(left, top + th - 1.0));
-            }
-            let mut squares = Vec::new();
-            let mut diagonals = 0;
-            let mut marker_lines = 0;
-            for m in &sheet.marks {
-                if let Mark::Line { pts, closed, width_mm, rgb, .. } = m
-                    && (*width_mm - PDF_MARK_MM).abs() < 1e-9
-                    && *rgb == [0, 0, 0]
-                {
-                    marker_lines += 1;
-                    if *closed {
-                        assert_eq!(pts.len(), 4);
-                        let min_x = pts.iter().map(|q| q.x).fold(f64::MAX, f64::min);
-                        let max_x = pts.iter().map(|q| q.x).fold(f64::MIN, f64::max);
-                        let min_y = pts.iter().map(|q| q.y).fold(f64::MAX, f64::min);
-                        let max_y = pts.iter().map(|q| q.y).fold(f64::MIN, f64::max);
-                        assert!((max_x - min_x - 2.0 * PDF_MARK_HALF_MM).abs() < 1e-9);
-                        assert!((max_y - min_y - 2.0 * PDF_MARK_HALF_MM).abs() < 1e-9);
-                        let c = P::new(
-                            pts.iter().map(|q| q.x).sum::<f64>() / 4.0,
-                            pts.iter().map(|q| q.y).sum::<f64>() / 4.0,
-                        );
-                        squares.push(c);
-                    } else {
-                        assert_eq!(pts.len(), 2);
-                        diagonals += 1;
-                    }
-                }
-            }
-            assert_eq!(squares.len(), expected.len());
-            assert_eq!(diagonals, expected.len() * 2);
-            assert_eq!(marker_lines, expected.len() * 3);
-            for (got, want) in squares.iter().zip(&expected) {
-                assert!((got.x - want.x).abs() < 1e-9 && (got.y - want.y).abs() < 1e-9, "{got:?} vs {want:?}");
-            }
-            checked += 1;
-        }
-        assert_eq!(checked, 4);
-        // The last tile has no right or below neighbour, so it has no next-start mark.
-        let last = *p.tiles.last().unwrap();
-        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &p, &last, "Rose", &filled);
-        assert!(sheet
-            .marks
-            .iter()
-            .all(|m| !matches!(m, Mark::Line { width_mm, .. } if (*width_mm - PDF_MARK_MM).abs() < 1e-9)));
-    }
-
-    #[test]
-    fn writing_pdf_makes_one_template_page_for_each_nonempty_tile() {
-        let d = two_colour_design();
-        let p = plan(&d, Split { rows: 2, cols: 2, overlap_mm: 1.0 }).unwrap();
-        let dir = std::env::temp_dir().join(format!("zigzag-split-pdf-{}-{}", std::process::id(), line!()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let stop = AtomicBool::new(false);
-        let out = write(&d, &p, "pdf", &ExportOptions::default(), &dir, "Rose", &stop, &|_, _| {}).unwrap();
-        assert_eq!((out.written, out.skipped), (4, 0));
-        assert_eq!(out.files.len(), 4);
-        for (r, c) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
-            let path = dir.join(file_name("Rose", "pdf", r, c));
-            assert!(path.is_file(), "{}", path.display());
-            let bytes = std::fs::read(&path).unwrap();
-            assert!(bytes.starts_with(b"%PDF-1.4"), "{}", path.display());
-            let text = String::from_utf8_lossy(&bytes);
-            assert!(text.contains("Print at actual size"), "{}", path.display());
-            assert!(text.contains("Measure the border to check the scale."), "{}", path.display());
-        }
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn pdf_skips_empty_tiles_and_draws_dots() {
-        let d = Design {
-            name: "Dots".into(),
-            blocks: vec![Block {
-                color: [0, 120, 0],
-                runs: vec![
-                    Run { pts: vec![P::new(-100.0, -100.0)], trim_before: false },
-                    Run { pts: vec![P::new(100.0, 100.0)], trim_before: false },
-                ],
-            }],
-            ..Default::default()
-        };
-        let p = plan(&d, Split { rows: 2, cols: 2, overlap_mm: 0.5 }).unwrap();
-        let dir = std::env::temp_dir().join(format!("zigzag-split-pdf-dots-{}-{}", std::process::id(), line!()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let stop = AtomicBool::new(false);
-        let out = write(&d, &p, "pdf", &ExportOptions::default(), &dir, "Dots", &stop, &|_, _| {}).unwrap();
-        assert_eq!((out.written, out.skipped), (2, 2));
-        assert!(dir.join(file_name("Dots", "pdf", 1, 1)).is_file());
-        assert!(dir.join(file_name("Dots", "pdf", 2, 2)).is_file());
-        assert!(!dir.join(file_name("Dots", "pdf", 1, 2)).exists());
-        assert!(!dir.join(file_name("Dots", "pdf", 2, 1)).exists());
-        // A dot becomes a filled circle. The top-left tile's right and below
-        // neighbours are empty, so it has no next-start marks despite not
-        // being the last tile in the grid.
-        let filled = filled_tiles(&d, &p);
-        let first = p.tiles[0];
-        let sheet = tile_sheet(&tile_design(&d, &first).unwrap(), &p, &first, "Dots", &filled);
-        let dots: Vec<_> = sheet
-            .marks
-            .iter()
-            .filter(|m| matches!(m, Mark::Fill { rgb, .. } if *rgb == [0, 120, 0]))
-            .collect();
-        assert_eq!(dots.len(), 1);
-        assert!(sheet
-            .marks
-            .iter()
-            .all(|m| !matches!(m, Mark::Line { width_mm, .. } if (*width_mm - PDF_MARK_MM).abs() < 1e-9)));
-        let last = p.tiles[3];
-        let sheet = tile_sheet(&tile_design(&d, &last).unwrap(), &p, &last, "Dots", &filled);
-        assert_eq!(
-            sheet
-                .marks
-                .iter()
-                .filter(|m| matches!(m, Mark::Fill { rgb, .. } if *rgb == [0, 120, 0]))
-                .count(),
-            1
-        );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

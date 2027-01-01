@@ -13628,6 +13628,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "Tylko pliki maszyny. Aby wydrukować duży wzór na papierze, zamknij to okno i użyj Plik › Drukuj › Szablon…"
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "Kolumny"
@@ -13635,10 +13639,6 @@ msgstr "Kolumny"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14552,20 +14552,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "Wydrukuj w rzeczywistym rozmiarze (100%), połącz strony na zakładce; mały krzyżyk w kole wskazuje, gdzie zaczyna się haftowanie wzoru."
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "Wydrukuj w rozmiarze rzeczywistym (100%), a potem dopasuj krzyż do środkowych znaczników tamborka."
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "Drukuj…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "Zachowaj PDF…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "Szablon zachowany w {file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Nie udało się zachować szablonu: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "Nie można otworzyć przeglądarki PDF: użyj Zachowaj PDF…, aby zachować plik."
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "Otworzono szablon do wydruku"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "Szablon zachowany w {file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

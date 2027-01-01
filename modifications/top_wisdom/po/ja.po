@@ -13336,6 +13336,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "マシンファイルのみです。大きなデザインを紙に印刷するには、このウィンドウを閉じてファイル › プリント › 型紙… を使用してください。"
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "列数"
@@ -13343,10 +13347,6 @@ msgstr "列数"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14252,20 +14252,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "実際のサイズ（100%）で印刷し、重なり部分でページをつなぎ合わせます。丸の中の小さな十字が、デザインの縫い始めの位置を示します。"
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "実寸（100%）でプリントし、十字を枠の中心マークに合わせます。"
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "プリント…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "PDFを保存…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "型紙を保存しました：{file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "型紙を保存できませんでした：{error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "PDF ビューアーを開けませんでした: ファイルを残すには PDFを保存… を使用してください。"
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "印刷用のテンプレートを開きました"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "型紙を保存しました：{file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

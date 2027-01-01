@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.42 — 2027-01-01
+
+- **Print Template** now has a **Print…** button: it writes a temporary PDF
+  and opens it in your PDF viewer to print. **Save PDF…** still saves a copy.
+  A split template says to join the pages at the overlap and names the small
+  circled cross that marks the sewing start. **Split Large Design** now writes
+  machine files only and points to **File › Print › Template…** for printing
+  a large design on paper.
+
 ## 0.1.41 — 2026-12-31
 
 - **File › Export › Split Large Design…** now opens a preview of each tile in

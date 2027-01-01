@@ -13482,6 +13482,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "শুধু মেশিন ফাইল। কাগজে বড় ডিজাইন প্রিন্ট করতে এই উইন্ডোটি বন্ধ করুন এবং ফাইল › প্রিন্ট › টেমপ্লেট… ব্যবহার করুন।"
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "কলাম"
@@ -13489,10 +13493,6 @@ msgstr "কলাম"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -14402,20 +14402,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "প্রকৃত আকারে (100%) প্রিন্ট করুন, ওভারল্যাপে পাতাগুলো জোড়া দিন; বৃত্তের ছোট ক্রসটি দেখায় ডিজাইনের সেলাই কোথা থেকে শুরু হয়।"
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "আসল মাপে (100%) প্রিন্ট করুন, তারপর ক্রসটি ফ্রেমের কেন্দ্র-চিহ্নের সঙ্গে মেলান।"
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "প্রিন্ট…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "PDF সংরক্ষণ…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "টেমপ্লেট {file}-এ সংরক্ষিত হয়েছে"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "টেমপ্লেট সংরক্ষণ করা যায়নি: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "PDF ভিউয়ার খোলা যায়নি: ফাইলটি রাখতে PDF সংরক্ষণ… ব্যবহার করুন।"
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "প্রিন্ট করার জন্য টেমপ্লেট খোলা হয়েছে"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "টেমপ্লেট {file}-এ সংরক্ষিত হয়েছে"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

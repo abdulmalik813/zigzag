@@ -21,7 +21,14 @@ page across several pages of the chosen paper:
   prints.
 - The preview has **Previous page** and **Next page** buttons when there is
   more than one page, and shows `Page X of Y`.
-- **Save PDF…** writes all pages into one multi-page PDF.
+- **Print…** writes all pages into a temporary PDF and opens it in the
+  system's PDF viewer to print. **Save PDF…** writes all pages into one
+  multi-page PDF at a chosen place.
+- The multi-page caption under the preview says to join the pages at the
+  overlap and names the small circled cross that marks the design's sewing
+  start.
+- Old temporary template PDFs (a day old) are removed quietly on the next
+  Print.
 
 ### Start-point cross
 
@@ -59,8 +66,9 @@ Overlay folder: `modifications/print_split/`.
   room, clipping of stitches and outline by tile (Liang–Barsky), page
   layout, start-point marker, and tests.
 - `src/studio/template_ui.rs` — Split across pages checkbox, Overlap field
-  (units-aware `drag_mm`), page preview and navigation, multi-page save,
-  warnings for split errors, and tests.
+  (units-aware `drag_mm`), page preview and navigation, Print to temporary
+  PDF, Save PDF, join-at-overlap caption, warnings for split errors, and
+  tests.
 - `src/studio/tools.rs` — `export` template schema and descriptions with
   `split_pages` and `overlap_mm`, validation, and a test.
 - `src/studio/guide.rs`, `docs/agents.md` — describe split printing and
@@ -85,29 +93,31 @@ Overlay folder: `modifications/print_split/`.
   invalid overlap and over-limit designs, and multi-page PDF output with a
   valid xref.
 - `template_ui::tests` covers splitting a large design, page navigation,
-  saving one multi-page PDF, and the old warning when split is off.
+  printing one multi-page PDF to the viewer, saving one multi-page PDF, the
+  join-at-overlap and start-cross caption, keeping the window when the viewer
+  cannot open, and the old warning when split is off.
 - `tools` tests cover agent split options and bad input.
 
 ## Verification
 
 With overlays applied:
 
-- `cargo test --locked --features gui,connect-direct --lib template::split::` —
-  6 passed.
 - `cargo test --locked --features gui,connect-direct --bin zigzag-studio template_ui::`
-  — 12 passed.
-- `cargo test --locked --features gui,connect-direct --bin zigzag-studio export_template_`
-  — 4 passed.
-- `language::` (studio) — 17 passed (new strings use English placeholders).
-- `cargo test --locked --features gui,connect-direct --no-fail-fast` — ran
-  twice. The first run had one guide failure because the test rejects bold UI
-  control names; the guide text was fixed. The second run passed all guide
-  tests and core tests (1565 passed), but had three unrelated flaky tests in
-  `library::` and `teach::` (all three pass alone), and the editor test
-  process ended with `STATUS_HEAP_CORRUPTION` in parallel; its 91 tests pass
-  alone with `-p zigzag-editor --features editor --lib`. Studio result in
-  that run: 2003 passed, 3 failed, 38 ignored. The final outline-closing edit
-  was checked with the split tests after that run.
+  — 15 passed (split, page navigation, Print to a temporary multi-page PDF,
+  Save PDF, join-at-overlap and start-cross caption, viewer failure, and
+  split-off warning).
+- `cargo test --locked --features gui,connect-direct --bin zigzag-studio guide::`
+  — 11 passed.
+- `language::` (studio) — 17 passed; the new strings are translated in all
+  16 languages.
+- `cargo test --locked --features gui,connect-direct --no-fail-fast` — run
+  before the final caption, pointer, and viewer edits: all targets passed
+  except one unrelated flaky library test in the studio run
+  (`library::tests::cloud_double_click_opens_one_in_both_views_and_return_opens_the_selection`,
+  "Badge" instead of "Leaf"); it passed alone. Studio: 2015 passed, 1 failed,
+  38 ignored; core library: 1575 passed, 16 ignored; all other targets passed.
+  After the final edits, `template_ui::` (15), `split_large::` (7), `guide::`
+  (11), and `language::` (17) passed.
 - `modifications/apply.sh` apply/revert round trip passed.
 
 Not viewed in a running desktop app; the PDF and window are covered by unit

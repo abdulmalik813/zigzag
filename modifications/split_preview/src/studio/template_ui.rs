@@ -1,7 +1,8 @@
 //! File › Print › Template…: a sheet at actual size to place the hoop by,
 //! with a live preview while the outline's shape, its margin, the paper and
-//! colour or black and white are chosen (see [`zigzag::formats::template`]). Saved as a PDF and
-//! opened in the system's viewer.
+//! colour or black and white are chosen (see [`zigzag::formats::template`]).
+//! A large design splits across pages; Print writes a temporary PDF and opens
+//! it in the system's viewer, and Save PDF keeps a copy.
 
 use crate::app::Studio;
 use crate::icons::Icon;
@@ -303,7 +304,7 @@ impl Studio {
         // (A field being typed in takes Enter: see `trace_window`.)
         let typing = ctx.egui_wants_keyboard_input();
         let mut open = true;
-        let (mut save, mut cancel) = (false, false);
+        let (mut print, mut save, mut cancel) = (false, false, false);
         let window = egui::Window::new(tr("Print Template"))
             .id(egui::Id::unique("print-template-window"))
             .title_frame(theme::title_frame(ctx))
@@ -411,10 +412,16 @@ impl Studio {
                         });
                         ui.add_space(space::S);
                         t.update();
+                        let pages = t.sheets.as_ref().map_or(0, Vec::len);
                         if let Some(message) = &problem {
                             ui.label(egui::RichText::new(message).color(p.error));
                         } else if let Err(e) = &t.sheets {
                             ui.label(egui::RichText::new(warning(e)).color(p.error));
+                        } else if pages > 1 {
+                            theme::caption(
+                                ui,
+                                tr("Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."),
+                            );
                         } else {
                             theme::caption(
                                 ui,
@@ -429,19 +436,24 @@ impl Studio {
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
                         let ready = problem.is_none() && t.sheets.is_ok();
-                        save = ui
+                        print = ui
                             .add_enabled(
                                 ready,
-                                egui::Button::new(egui::RichText::new(tr("Save PDF…")).color(p.on_accent()))
+                                egui::Button::new(egui::RichText::new(tr("Print…")).color(p.on_accent()))
                                     .fill(p.accent),
                             )
                             .clicked()
                             || (ready && !typing && ui.input(|i| i.key_pressed(Key::Enter)));
+                        save = ui
+                            .add_enabled(ready, egui::Button::new(tr("Save PDF…")))
+                            .clicked();
                         cancel = ui.button(tr("Cancel")).clicked();
                     },
                 );
             });
-        if save {
+        if print {
+            self.print_template();
+        } else if save {
             let name = match self.ed.doc.name.as_str() {
                 "" => "design",
                 n => n,
@@ -456,43 +468,144 @@ impl Studio {
         }
     }
 
-    /// Save PDF's panel gave `path`: the sheet written there and opened.
-    /// (On a failure the window stays, to try somewhere else.)
-    pub(crate) fn save_template(&mut self, path: &Path) {
+    /// Write the template with its current options to `path`, returning the
+    /// number of pages written.
+    fn write_template_pdf(&mut self, path: &Path) -> Result<usize, String> {
         if let Err(e) = self.require_plan() {
-            self.ws.status = e.to_string();
-            return;
+            return Err(e.to_string());
         }
         self.refresh_template();
+        let Some(t) = &self.template else {
+            return Err(warning(&SheetError::Empty));
+        };
+        let sheets = match &t.sheets {
+            Ok(sheets) if !sheets.is_empty() => sheets,
+            Ok(_) => return Err(warning(&SheetError::Empty)),
+            Err(e) => return Err(warning(e)),
+        };
+        let pages = sheets.len();
+        zigzag::safe_write::write(path, &pdf::write_pages(sheets)).map_err(|e| e.to_string())?;
+        Ok(pages)
+    }
+
+    /// Close the window and remember the options for next time.
+    fn close_template(&mut self) {
         let Some(t) = &self.template else {
             return;
         };
         let (margin, paper, colors, split, overlap) =
             (t.margin_mm, t.paper, t.colors, t.split, t.overlap_mm);
-        let written = match &t.sheets {
-            Ok(sheets) if !sheets.is_empty() => {
-                zigzag::safe_write::write(path, &pdf::write_pages(sheets)).map_err(|e| e.to_string())
-            }
-            Ok(_) => Err(warning(&SheetError::Empty)),
-            Err(e) => Err(warning(e)),
+        self.template = None;
+        self.prefs.template_margin_mm = margin;
+        self.prefs.template_paper = paper;
+        self.prefs.template_colors = colors;
+        self.prefs.template_split = split;
+        self.prefs.template_overlap_mm = overlap;
+        self.prefs.save();
+    }
+
+    /// Print: write the template where temporary files go and open it in the
+    /// PDF viewer, so no save panel stands between the person and printing.
+    fn print_template(&mut self) {
+        let name: String = match self.ed.doc.name.as_str() {
+            "" => "design".into(),
+            n => n
+                .chars()
+                .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+                .collect(),
         };
-        self.ws.status = match written {
-            Ok(()) => {
-                self.template = None;
-                self.prefs.template_margin_mm = margin;
-                self.prefs.template_paper = paper;
-                self.prefs.template_colors = colors;
-                self.prefs.template_split = split;
-                self.prefs.template_overlap_mm = overlap;
-                self.prefs.save();
+        let path = std::env::temp_dir()
+            .join("zigzag-templates")
+            .join(format!("{name}-{}-{}.pdf", std::process::id(), crate::history::new_id()));
+        if let Some(dir) = path.parent() {
+            if let Err(e) = std::fs::create_dir_all(dir) {
+                self.ws.status = tr!("Couldn't save the template: {error}", error = e).into();
+                return;
+            }
+            prune_old_templates(dir);
+        }
+        self.print_template_to(&path);
+    }
+
+    /// Write the template to `path` and open it for printing. (Tests call
+    /// this directly; no viewer opens in tests.)
+    pub(crate) fn print_template_to(&mut self, path: &Path) {
+        self.print_template_with(path, |path| {
+            if cfg!(test) {
+                true
+            } else {
+                open_pdf_viewer(path)
+            }
+        });
+    }
+
+    /// Write the template and try to open it. On a viewer that can't start,
+    /// the window stays open so Save PDF… is still there.
+    fn print_template_with(&mut self, path: &Path, open: impl FnOnce(&Path) -> bool) {
+        if let Err(e) = self.write_template_pdf(path) {
+            self.ws.status = tr!("Couldn't save the template: {error}", error = e);
+            return;
+        }
+        if !open(path) {
+            self.ws.status = tr!("Couldn't open the PDF viewer: use Save PDF… to keep the file.").into();
+            return;
+        }
+        self.close_template();
+        self.ws.status = tr!("Opened the template to print").into();
+    }
+
+    /// Save PDF's panel gave `path`: the sheet written there and opened.
+    /// (On a failure the window stays, to try somewhere else.)
+    pub(crate) fn save_template(&mut self, path: &Path) {
+        match self.write_template_pdf(path) {
+            Ok(_) => {
+                self.close_template();
                 // (Not in tests: no viewer opens.)
                 if !cfg!(test) {
-                    crate::sew::open_url(&path.to_string_lossy());
+                    let _ = open_pdf_viewer(path);
                 }
-                tr!("Saved the template to {file}", file = path.display())
+                self.ws.status = tr!("Saved the template to {file}", file = path.display());
             }
-            Err(e) => tr!("Couldn't save the template: {error}", error = e),
-        };
+            Err(e) => self.ws.status = tr!("Couldn't save the template: {error}", error = e),
+        }
+    }
+}
+
+/// Open a PDF in the system's viewer, reporting if the viewer can't start.
+fn open_pdf_viewer(path: &Path) -> bool {
+    let cmd = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(target_os = "windows") {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(cmd).arg(path).spawn().is_ok()
+}
+
+/// Remove old temporary template PDFs (at least a day old). A viewer that
+/// still has one open keeps it (Windows) or removal fails quietly.
+fn prune_old_templates(dir: &Path) {
+    let Some(cutoff) = std::time::SystemTime::now()
+        .checked_sub(std::time::Duration::from_secs(24 * 60 * 60))
+    else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.path().extension().and_then(|e| e.to_str()) != Some("pdf") {
+            continue;
+        }
+        if entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .is_some_and(|t| t < cutoff)
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
     }
 }
 
@@ -538,6 +651,10 @@ mod tests {
 
     fn save_enabled(h: &Harness<'_, Studio>) -> bool {
         !h.get_by_label("Save PDF…").accesskit_node().is_disabled()
+    }
+
+    fn print_enabled(h: &Harness<'_, Studio>) -> bool {
+        !h.get_by_label("Print…").accesskit_node().is_disabled()
     }
 
     #[test]
@@ -758,7 +875,11 @@ mod tests {
         let pages = h.state().template.as_ref().unwrap().sheets.as_ref().unwrap().len();
         assert!(pages > 1, "a big design splits into pages");
         assert!(h.state().template.as_ref().unwrap().split);
-        assert!(save_enabled(&h));
+        assert!(save_enabled(&h) && print_enabled(&h));
+        assert!(
+            h.query_by_label("Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing.").is_some(),
+            "the split caption says to join the pages and names the start cross"
+        );
         assert!(
             h.query_all_by_label("Overlap").any(|n| n.accesskit_node().numeric_value() == Some(1.0)),
             "the overlap field says 1"
@@ -777,6 +898,57 @@ mod tests {
         let pdf = String::from_utf8_lossy(&std::fs::read(&path).unwrap()).to_string();
         assert!(pdf.contains(&format!("/Count {pages}")), "{pdf}");
         assert!(h.state().template.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn printing_a_large_design_writes_one_multi_page_pdf_to_print() {
+        let mut h = studio_with(BIG);
+        let pages = h.state().template.as_ref().unwrap().sheets.as_ref().unwrap().len();
+        assert!(pages > 1);
+        let path = std::env::temp_dir().join(format!("zz-template-print-{}.pdf", std::process::id()));
+        h.state_mut().print_template_to(&path);
+        let pdf = String::from_utf8_lossy(&std::fs::read(&path).unwrap()).to_string();
+        assert!(pdf.starts_with("%PDF-"), "{pdf}");
+        assert!(pdf.contains(&format!("/Count {pages}")), "{pdf}");
+        let s = h.state();
+        assert!(s.template.is_none(), "printing closes the window");
+        assert_eq!(s.ws.status, "Opened the template to print");
+        assert!(s.prefs.template_split);
+        assert_eq!(s.prefs.template_overlap_mm, OVERLAP_DEFAULT_MM);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn the_print_button_opens_the_template_to_print() {
+        let mut h = studio_with(SQUARE);
+        assert!(print_enabled(&h));
+        h.get_by_label("Print…").click();
+        h.run_steps(2);
+        assert!(h.state().template.is_none(), "printing closes the window");
+        assert_eq!(h.state().ws.status, "Opened the template to print");
+        let dir = std::env::temp_dir().join("zigzag-templates");
+        let prefix = format!("t-{}-", std::process::id());
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().starts_with(&prefix) {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_viewer_that_cannot_open_keeps_the_window_for_save_pdf() {
+        let mut h = studio_with(SQUARE);
+        let dir = std::env::temp_dir().join(format!("zz-template-viewer-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.pdf");
+        h.state_mut().print_template_with(&path, |_| false);
+        let s = h.state();
+        assert!(s.template.is_some(), "the window stays for Save PDF…");
+        assert_eq!(s.ws.status, "Couldn't open the PDF viewer: use Save PDF… to keep the file.");
+        assert!(path.is_file(), "the PDF was still written");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -802,7 +974,7 @@ mod tests {
         let mut h = studio_with(BIG);
         h.state_mut().template.as_mut().unwrap().split = false;
         h.run_steps(3);
-        assert!(!save_enabled(&h));
+        assert!(!save_enabled(&h) && !print_enabled(&h));
         let err = SheetError::DoesNotFit { paper: Paper::A4, fits: None };
         assert_eq!(h.state().template.as_ref().unwrap().sheets.as_ref().err(), Some(&err));
         assert!(h.query_by_label(&warning(&err)).is_some(), "the window says why");

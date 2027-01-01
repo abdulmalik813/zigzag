@@ -1,8 +1,8 @@
 //! File › Export › Split Large Design…: one file for each tile in a grid of
 //! rows and columns, with overlapping edges so the tiles can be lined up and
-//! joined (see `zigzag::split` for how the stitches are cut). A machine format
-//! writes machine files; `pdf` writes a to-scale template page for each tile.
-//!
+//! joined (see `zigzag::split` for how the stitches are cut). Each tile is a
+//! machine file for sewing on a smaller hoop. To print a large design on
+//! paper, use File › Print › Template….
 //! The window starts with the fewest rows and columns whose tiles fit the
 //! hoop. The files are written on a worker, so the window keeps drawing and
 //! can stop between tiles.
@@ -25,9 +25,9 @@ use zigzag::{i18n::tr, tr, trn};
 /// The overlap the window opens with, millimetres.
 const DEFAULT_OVERLAP_MM: f64 = 1.0;
 
-/// The formats the window offers: machine files, and PDF template pages.
+/// The formats the window offers: machine files for sewing each tile.
 fn split_formats() -> impl Iterator<Item = &'static str> {
-    formats().chain(std::iter::once("pdf"))
+    formats()
 }
 
 /// What the worker says as it goes.
@@ -467,6 +467,11 @@ impl Studio {
                 ui,
                 tr("One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."),
             );
+            ui.add_space(4.0);
+            dialog::body(
+                ui,
+                tr!("Machine files only. To print a large design on paper, close this window and use File › Print › Template…"),
+            );
             ui.add_space(8.0);
             let busy = w.busy();
             ui.add_enabled_ui(!busy, |ui| {
@@ -513,13 +518,6 @@ impl Studio {
             });
             w.ensure_previews(ui.ctx());
             w.ensure_large_preview(ui.ctx());
-            if w.format == "pdf" {
-                ui.add_space(4.0);
-                caption(
-                    ui,
-                    tr("PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."),
-                );
-            }
             if !w.previews.is_empty() {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
@@ -1006,6 +1004,7 @@ mod tests {
             assert!(!folder.exists(), "preview writing nothing before Export");
         }
         h.get_by_label_contains("Stitch order 1 of 1");
+        h.get_by_label_contains("use File › Print › Template…");
         {
             let w = h.state_mut().split_window.as_mut().unwrap();
             w.rows = 2;
@@ -1131,57 +1130,14 @@ mod tests {
     }
 
     #[test]
-    fn the_window_exports_pdf_template_tiles_and_marks_next_starts() {
+    fn split_large_design_offers_machine_formats_only() {
+        let offered: Vec<_> = split_formats().collect();
+        assert!(offered.contains(&"pes") && offered.contains(&"dst"));
+        assert!(!offered.contains(&"pdf"), "paper printing is under File › Print");
         let mut s = Studio::with_file(None, None);
         patch(&mut s);
-        assert!(split_formats().any(|f| f == "pdf"), "PDF is offered in the Format list");
         s.open_split_window();
-        {
-            let w = s.split_window.as_mut().unwrap();
-            assert_eq!(w.overlap_mm, 1.0);
-            w.rows = 2;
-            w.columns = 2;
-            w.format = "pdf";
-        }
-        let dir = scratch("pdf");
-        let folder = dir.join("Rose split");
-        s.split_folder_chosen(folder.clone());
-        let ctx = egui::Context::default();
-        s.split_window.as_mut().unwrap().export(&ctx, false);
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        loop {
-            s.split_window.as_mut().unwrap().tick();
-            if s.split_window.as_ref().unwrap().summary.is_some() {
-                break;
-            }
-            assert!(std::time::Instant::now() < deadline, "the export did not finish");
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        let w = s.split_window.as_ref().unwrap();
-        assert_eq!(w.summary.as_deref(), Some("Wrote 4 files"));
-        let plan = w.plan().unwrap();
-        let (tw, th) = plan.tile_size();
-        let page_w = (tw / 10.0 + 20.0).max(100.0);
-        let page_h = th / 10.0 + 36.0;
-        let pdf_box = format!(
-            "/MediaBox [0 0 {:.2} {:.2}]",
-            page_w * 72.0 / 25.4,
-            page_h * 72.0 / 25.4
-        );
-        for (r, c) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
-            let p = folder.join(format!("Rose_row{r}_col{c}.pdf"));
-            assert!(p.is_file(), "{}", p.display());
-            let bytes = std::fs::read(&p).unwrap();
-            assert!(bytes.starts_with(b"%PDF-1.4"), "{}", p.display());
-            let text = String::from_utf8_lossy(&bytes);
-            assert!(text.contains(&pdf_box), "{pdf_box} missing in {}", p.display());
-            assert!(
-                text.contains(&format!("Rose \\267 R{r}C{c}")),
-                "{}",
-                p.display()
-            );
-        }
-        let _ = std::fs::remove_dir_all(&dir);
+        assert_ne!(s.split_window.as_ref().unwrap().format, "pdf");
     }
 
     #[test]
@@ -1199,22 +1155,17 @@ mod tests {
         };
         let r = s.run_tool("export_split", &json!({ "rows": 2, "columns": 3, "overlap_mm": 5.0, "dry_run": true }));
         assert!(!r.is_error && text(&r).contains("Rose_row1_col1.pes") && text(&r).contains("tile_mm"), "{}", text(&r));
-        let r = s.run_tool("export_split", &json!({ "format": "pdf", "dry_run": true }));
-        assert!(!r.is_error && text(&r).contains("Rose_row1_col1.pdf"), "{}", text(&r));
+        let r = s.run_tool("export_split", &json!({ "dry_run": true }));
+        assert!(!r.is_error, "{}", text(&r));
         let v: serde_json::Value = serde_json::from_str(&text(&r)).unwrap();
         assert_eq!(v["overlap_mm"], 1.0, "the agent's default overlap is 1 mm");
         let dir = scratch("agent");
-        let pdf_dir = dir.join("Rose split pdf");
         let r = s.run_tool(
             "export_split",
-            &json!({ "rows": 1, "columns": 2, "format": "pdf", "folder": pdf_dir.to_str().unwrap() }),
+            &json!({ "format": "pdf", "folder": dir.to_str().unwrap() }),
         );
-        assert!(!r.is_error, "{}", text(&r));
-        for c in 1..=2 {
-            let p = pdf_dir.join(format!("Rose_row1_col{c}.pdf"));
-            assert!(p.is_file(), "{}", p.display());
-            assert!(std::fs::read(&p).unwrap().starts_with(b"%PDF-1.4"));
-        }
+        assert!(r.is_error && text(&r).contains("format must be one of"), "{}", text(&r));
+        assert!(!text(&r).contains("pdf"), "{}", text(&r));
         let folder = dir.join("Rose split");
         let r = s.run_tool(
             "export_split",
@@ -1230,7 +1181,7 @@ mod tests {
         }
         let r = s.run_tool("export_split", &json!({ "folder": folder.to_str().unwrap(), "format": "bmp" }));
         assert!(r.is_error && text(&r).contains("format must be one of"), "{}", text(&r));
-        assert!(text(&r).contains("pdf"), "{}", text(&r));
+        assert!(!text(&r).contains("pdf"), "{}", text(&r));
         let r = s.run_tool("export_split", &json!({ "dry_run": "true" }));
         assert!(r.is_error && text(&r).contains("`dry_run` must be true or false"), "{}", text(&r));
         let _ = std::fs::remove_dir_all(&dir);

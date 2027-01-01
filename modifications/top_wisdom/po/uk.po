@@ -14086,6 +14086,10 @@ msgstr "Split Large Design"
 msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
 
+#: src/studio/split_large.rs
+msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+msgstr "Лише файли машини. Щоб надрукувати великий дизайн на папері, закрийте це вікно й скористайтеся Файл › Друк › Шаблон…"
+
 #: src/studio/split_large.rs src/studio/swatches.rs
 msgid "Columns"
 msgstr "Стовпці"
@@ -14093,10 +14097,6 @@ msgstr "Стовпці"
 #: src/studio/split_large.rs
 msgid "The files go here, named with their row and column"
 msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
-msgstr "PDF writes a to-scale template page for each tile: a single-line border, with a square and X on the previous tile where the next tile starts."
 
 #: src/studio/split_large.rs
 msgid "Stitch order"
@@ -15031,20 +15031,36 @@ msgid "Split across pages"
 msgstr "Split across pages"
 
 #: src/studio/template_ui.rs
+msgid "Print at actual size (100%), join the pages at the overlap; the small cross in a circle marks where the design starts sewing."
+msgstr "Друкуйте в натуральному розмірі (100%), з’єднайте сторінки за перекриттям; маленький хрестик у колі позначає місце, де починається вишивання дизайну."
+
+#: src/studio/template_ui.rs
 msgid "Print at actual size (100%), then line the cross up with the hoop's center marks."
 msgstr "Друкуйте в реальному розмірі (100%), потім вирівняйте хрестик із мітками центру п'яльців."
+
+#: src/studio/template_ui.rs
+msgid "Print…"
+msgstr "Друк…"
 
 #: src/studio/template_ui.rs
 msgid "Save PDF…"
 msgstr "Зберегти PDF…"
 
 #: src/studio/template_ui.rs
-msgid "Saved the template to {file}"
-msgstr "Шаблон збережено в {file}"
-
-#: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Не вдалося зберегти шаблон: {error}"
+
+#: src/studio/template_ui.rs
+msgid "Couldn't open the PDF viewer: use Save PDF… to keep the file."
+msgstr "Не вдалося відкрити переглядач PDF: скористайтеся Зберегти PDF…, щоб зберегти файл."
+
+#: src/studio/template_ui.rs
+msgid "Opened the template to print"
+msgstr "Шаблон відкрито для друку"
+
+#: src/studio/template_ui.rs
+msgid "Saved the template to {file}"
+msgstr "Шаблон збережено в {file}"
 
 #: src/studio/test_region.rs
 msgid "Export Test Area"

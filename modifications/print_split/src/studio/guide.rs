@@ -116,7 +116,7 @@ const BY_HAND: &[(&str, &str)] = &[
     ("undo", "**Edit › Undo**."),
     ("redo", "**Edit › Redo**."),
     ("save", "**File › Save**, or **File › Save As…** for a new file."),
-    ("export", "**File › Export**, then the machine's format, or **File › Export › Export All Formats…** for every one at once in a folder or .zip. **File › Print › Worksheet…** prints the worksheet. **File › Print › Template…** saves a PDF sheet at actual size, with the design (in color or black and white), its outline and center cross, to place the hoop by. With Split across pages on, a design too big for one page prints on several pages with the chosen Overlap, and each page marks the design's sewing start with a cross."),
+    ("export", "**File › Export**, then the machine's format, or **File › Export › Export All Formats…** for every one at once in a folder or .zip. **File › Print › Worksheet…** prints the worksheet. **File › Print › Template…** prints a full-size template: choose the paper, color or black and white, and an outline. When the design is too big for one page, Split across pages prints it on several pages with the chosen Overlap; Print opens a PDF to print, Save PDF keeps it, and each split page marks the design's sewing start with a cross."),
     ("export_names", "**File › Export › Export Names…**: paste the names (or open a CSV), choose the text, the format and a folder, and Export."),
     ("export_sizes", "**File › Export › Export Sizes…**: tick the hoops, choose the format, and save the .zip."),
     ("place_file", "**File › Import…** (Illustrator's Place)"),
