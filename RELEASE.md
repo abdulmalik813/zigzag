@@ -422,22 +422,6 @@ Linux release builds are removed. The `packaging/linux` scripts stay in the
 repository for building a Linux copy by hand, but no Linux download is
 published with a release.
 
-## Crates image
-
-`.github/workflows/crates-image.yml` builds a Linux image from
-`packaging/docker/crates.Dockerfile` and pushes it to
-`ghcr.io/<owner>/zigzag/crates`. The image holds the Rust toolchain and every
-crate from `Cargo.lock` and the three WebAssembly lockfiles. It is updated
-when a lockfile changes, when a release is published, or by hand:
-
-```sh
-gh workflow run crates-image.yml --ref main
-```
-
-Use it with `container: ghcr.io/<owner>/zigzag/crates:latest` in a Linux job,
-for example to avoid downloading crates again. Windows runners cannot run a
-Linux image; the Windows release keeps using the Rust cache.
-
 ## Live release builds
 
 `.github/workflows/release-on-push.yml` runs when `Cargo.toml` on `main` has a
