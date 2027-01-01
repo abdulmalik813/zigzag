@@ -181,13 +181,19 @@ jobs:
           $env:ZIGZAG_CARGO_TAR = $cargoTar
           @'
           import os, tarfile
+          def clean(info):
+              info.name = info.name.replace(chr(92), '/')
+              return info
           with tarfile.open(os.environ['ZIGZAG_TARGET_TAR'], 'w:gz', compresslevel=1) as t:
-              t.add('target/x86_64-pc-windows-msvc/release', arcname='target/x86_64-pc-windows-msvc/release')
+              t.add('target/x86_64-pc-windows-msvc/release', arcname='target/x86_64-pc-windows-msvc/release', filter=clean)
               names = t.getnames()
-          if not any('/release/deps/' in n for n in names):
+          print('target entries:', len(names))
+          if not any(n.startswith('target/x86_64-pc-windows-msvc/release/deps/') for n in names):
               raise SystemExit('The compiled crates folder is missing from the cache.')
+          if not any(n.startswith('target/x86_64-pc-windows-msvc/release/.fingerprint/') for n in names):
+              raise SystemExit('The compiled crate records are missing from the cache.')
           with tarfile.open(os.environ['ZIGZAG_CARGO_TAR'], 'w:gz', compresslevel=1) as t:
-              t.add(os.path.join(os.environ['USERPROFILE'], '.cargo', 'registry'), arcname='.cargo/registry')
+              t.add(os.path.join(os.environ['USERPROFILE'], '.cargo', 'registry'), arcname='.cargo/registry', filter=clean)
           '@ | python -
           if ($LASTEXITCODE -ne 0) { throw 'Could not pack the build cache.' }
           $env:GH_TOKEN | crane.exe auth login ghcr.io -u ${{ github.actor }} --password-stdin
