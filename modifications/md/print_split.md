@@ -116,8 +116,8 @@ With overlays applied:
   (`library::tests::cloud_double_click_opens_one_in_both_views_and_return_opens_the_selection`,
   "Badge" instead of "Leaf"); it passed alone. Studio: 2015 passed, 1 failed,
   38 ignored; core library: 1575 passed, 16 ignored; all other targets passed.
-  After the final edits, `template_ui::` (15), `split_large::` (7), `guide::`
-  (11), and `language::` (17) passed.
+  After the final edits, `template_ui::` (15), `guide::` (11), and
+  `language::` (17) passed.
 - `modifications/apply.sh` apply/revert round trip passed.
 
 Not viewed in a running desktop app; the PDF and window are covered by unit

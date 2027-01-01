@@ -43,7 +43,7 @@ msgstr "가져오기…"
 msgid "Import Reference Image…"
 msgstr "참조 이미지 가져오기…"
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "닫기"
 
@@ -67,7 +67,7 @@ msgstr "클라우드에 저장"
 msgid "Share…"
 msgstr "공유…"
 
-#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs src/studio/split_large.rs
+#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs
 msgid "Export"
 msgstr "내보내기"
 
@@ -118,10 +118,6 @@ msgstr "이름 내보내기…"
 #: src/studio/commands.rs
 msgid "Export Sizes…"
 msgstr "크기별 내보내기…"
-
-#: src/studio/commands.rs
-msgid "Split Large Design…"
-msgstr "Split Large Design…"
 
 #: src/studio/commands.rs src/studio/template_ui.rs
 msgid "Print"
@@ -4260,7 +4256,7 @@ msgstr "틈 닫기"
 msgid "Breaks in an outline narrower than this are closed, so the fill stays inside"
 msgstr "이보다 좁은 윤곽선의 끊김을 닫아 채우기가 안에 머물게 합니다"
 
-#: src/editor/tools/build_tools.rs src/studio/split_large.rs src/studio/template_ui.rs
+#: src/editor/tools/build_tools.rs src/studio/template_ui.rs
 msgid "Overlap"
 msgstr "겹침"
 
@@ -5162,7 +5158,7 @@ msgstr "서체를 보관할 폴더가 없습니다"
 msgid "Adding fonts…"
 msgstr "서체 추가 중…"
 
-#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs
 msgid "it stopped before it was done"
 msgstr "끝나기 전에 멈췄습니다"
 
@@ -6219,7 +6215,7 @@ msgstr "탐색기에서 보기"
 msgid "Show in Folder"
 msgstr "폴더에서 보기"
 
-#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
+#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n}땀"
@@ -6254,7 +6250,7 @@ msgstr "모든 디자인에서 문제가 선을 긋는 기준입니다. 제한�
 msgid "usually {value}"
 msgstr "보통 {value}"
 
-#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/split_large.rs src/studio/wlan/connect.rs
+#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/wlan/connect.rs
 msgid "None chosen"
 msgstr "선택 안 함"
 
@@ -6841,7 +6837,7 @@ msgstr "나란히"
 msgid "Differences"
 msgstr "차이"
 
-#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/wlan.rs
+#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/wlan.rs
 msgid "Stop"
 msgstr "정지"
 
@@ -8183,7 +8179,7 @@ msgstr "먼저 아플리케 원단에 윤곽선을 박고 멈춥니다: 원단�
 msgid "How close the wandering line comes to itself"
 msgstr "구불거리는 선이 자기 자신에 얼마나 가까이 오는지"
 
-#: src/studio/dock.rs src/studio/split_large.rs
+#: src/studio/dock.rs
 msgid "Rows"
 msgstr "행 수"
 
@@ -10782,7 +10778,7 @@ msgstr "패턴"
 msgid "Choose a simpler drawing at least {size} across."
 msgstr "크기가 {size} 이상인 더 단순한 그림을 선택하세요."
 
-#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs src/studio/split_large.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs
 msgid "Choose…"
 msgstr "선택…"
 
@@ -10882,7 +10878,7 @@ msgstr "원본 패턴이 변경되었습니다. 이 그림을 보관하려면 �
 msgid "Pattern updated in {design}."
 msgstr "{design}의 패턴을 업데이트했습니다."
 
-#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs src/studio/split_large.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "폴더"
 
@@ -10898,7 +10894,7 @@ msgstr "폴더 선택"
 msgid "New Folder…"
 msgstr "새 폴더…"
 
-#: src/studio/personalise.rs src/studio/split_large.rs
+#: src/studio/personalise.rs
 msgid "Wrote {n} file"
 msgid_plural "Wrote {n} files"
 msgstr[0] "파일 {n}개 씀"
@@ -10968,7 +10964,7 @@ msgid "{n} name"
 msgid_plural "{n} names"
 msgstr[0] "이름 {n}개"
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
+#: src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "형식"
 
@@ -10984,11 +10980,11 @@ msgstr "각 파일 옆에 작업 지시서(HTML), 이름을 제목으로"
 msgid "The files go here, each named after its name"
 msgstr "파일은 여기에, 각자의 이름으로 저장됩니다"
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/personalise.rs src/studio/sizes.rs
 msgid "Exported {n} of {total}"
 msgstr "{total}개 중 {n}개 내보냄"
 
-#: src/studio/personalise.rs src/studio/split_large.rs
+#: src/studio/personalise.rs
 msgid "{n} file in the folder will be replaced"
 msgid_plural "{n} files in the folder will be replaced"
 msgstr[0] "폴더에 있는 파일 {n}개를 바꿉니다"
@@ -11013,7 +11009,7 @@ msgstr "“{name}”을(를) 수놓지 못함: {error}"
 msgid "Widest: {name}"
 msgstr "가장 넓음: {name}"
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/personalise.rs src/studio/sizes.rs
 msgid "Not written: {error}"
 msgstr "쓰지 못함: {error}"
 
@@ -11485,7 +11481,7 @@ msgstr "에이전트가 만드는 버전이 여기에 표시됩니다."
 msgid "Copy (make a transformed copy)"
 msgstr "복사(변형된 복사본 만들기)"
 
-#: src/studio/rotate.rs src/studio/split_large.rs
+#: src/studio/rotate.rs
 msgid "Preview"
 msgstr "미리보기"
 
@@ -13199,7 +13195,7 @@ msgstr "{n}분"
 msgid "{what}: {before} to {after}"
 msgstr "{what}: {before} → {after}"
 
-#: src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/sizes.rs
 msgid "Stopped: nothing was written"
 msgstr "정지됨: 아무것도 쓰지 않음"
 
@@ -13313,73 +13309,6 @@ msgstr "디자인에 수정할 문제가 없습니다."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "그룹 편집 중: \"{group}\". Esc를 누르거나 빈 캔버스를 이중 클릭하면 나갑니다."
-
-#: src/studio/split_large.rs
-msgid "Stopped: {n} file was written"
-msgid_plural "Stopped: {n} files were written"
-msgstr[0] "Stopped: {n} file was written"
-
-#: src/studio/split_large.rs
-msgid "{n} empty tile left out"
-msgid_plural "{n} empty tiles left out"
-msgstr[0] "{n} empty tile left out"
-
-#: src/studio/split_large.rs
-msgid "The design has no stitches to split."
-msgstr "The design has no stitches to split."
-
-#: src/studio/split_large.rs
-msgid "Split Large Design"
-msgstr "Split Large Design"
-
-#: src/studio/split_large.rs
-msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-
-#: src/studio/split_large.rs
-msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-msgstr "기계 파일만 저장됩니다. 큰 디자인을 종이에 인쇄하려면 이 창을 닫고 파일 › 프린트 › 템플릿…을 사용하세요."
-
-#: src/studio/split_large.rs src/studio/swatches.rs
-msgid "Columns"
-msgstr "열"
-
-#: src/studio/split_large.rs
-msgid "The files go here, named with their row and column"
-msgstr "The files go here, named with their row and column"
-
-#: src/studio/split_large.rs
-msgid "Stitch order"
-msgstr "Stitch order"
-
-#: src/studio/split_large.rs
-msgid "Stitch order {order} of {total}"
-msgstr "Stitch order {order} of {total}"
-
-#: src/studio/split_large.rs
-msgid "Row {row} · Column {col}"
-msgstr "Row {row} · Column {col}"
-
-#: src/studio/split_large.rs
-msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-
-#: src/studio/split_large.rs
-msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-
-#: src/studio/split_large.rs
-msgid "Can't split: {error}"
-msgstr "Can't split: {error}"
-
-#: src/studio/split_large.rs src/studio/wlan/top_wisdom.rs
-msgid "Upload to Printer"
-msgstr "Upload to Printer"
-
-#: src/studio/split_large.rs
-msgid "Exported {n} split file to {folder}"
-msgid_plural "Exported {n} split files to {folder}"
-msgstr[0] "Exported {n} split file to {folder}"
 
 #: src/studio/start_end.rs
 msgid "Pick"
@@ -13590,6 +13519,10 @@ msgstr "견본"
 msgctxt "swatch grid"
 msgid "in"
 msgstr "×"
+
+#: src/studio/swatches.rs
+msgid "Columns"
+msgstr "열"
 
 #: src/studio/swatches.rs
 msgid "columns"
@@ -15829,6 +15762,10 @@ msgid "Couldn't start the refresh: {error}"
 msgstr "Couldn't start the refresh: {error}"
 
 #: src/studio/wlan/top_wisdom.rs
+msgid "Connect to a printer before uploading the design."
+msgstr "Connect to a printer before uploading the design."
+
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't read the name of {path}"
 msgstr "Couldn't read the name of {path}"
 
@@ -15897,6 +15834,10 @@ msgid "Connected to {host} · {status}"
 msgstr "Connected to {host} · {status}"
 
 #: src/studio/wlan/top_wisdom.rs
+msgid "Upload to Printer"
+msgstr "Upload to Printer"
+
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload Design"
 msgstr "Upload Design"
 
@@ -15959,10 +15900,6 @@ msgstr "Upload Without Saving"
 #: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't save the design before uploading."
 msgstr "Couldn't save the design before uploading."
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Connect to a printer before uploading the design."
-msgstr "Connect to a printer before uploading the design."
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't upload the design: {error}"
@@ -16353,3 +16290,51 @@ msgstr "화면 크기…"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "확대/축소 비율"
+
+#~ msgid "Split Large Design…"
+#~ msgstr "Split Large Design…"
+
+#~ msgid "Stopped: {n} file was written"
+#~ msgid_plural "Stopped: {n} files were written"
+#~ msgstr[0] "Stopped: {n} file was written"
+
+#~ msgid "{n} empty tile left out"
+#~ msgid_plural "{n} empty tiles left out"
+#~ msgstr[0] "{n} empty tile left out"
+
+#~ msgid "The design has no stitches to split."
+#~ msgstr "The design has no stitches to split."
+
+#~ msgid "Split Large Design"
+#~ msgstr "Split Large Design"
+
+#~ msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
+#~ msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
+
+#~ msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
+#~ msgstr "기계 파일만 저장됩니다. 큰 디자인을 종이에 인쇄하려면 이 창을 닫고 파일 › 프린트 › 템플릿…을 사용하세요."
+
+#~ msgid "The files go here, named with their row and column"
+#~ msgstr "The files go here, named with their row and column"
+
+#~ msgid "Stitch order"
+#~ msgstr "Stitch order"
+
+#~ msgid "Stitch order {order} of {total}"
+#~ msgstr "Stitch order {order} of {total}"
+
+#~ msgid "Row {row} · Column {col}"
+#~ msgstr "Row {row} · Column {col}"
+
+#~ msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
+#~ msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
+
+#~ msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
+#~ msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
+
+#~ msgid "Can't split: {error}"
+#~ msgstr "Can't split: {error}"
+
+#~ msgid "Exported {n} split file to {folder}"
+#~ msgid_plural "Exported {n} split files to {folder}"
+#~ msgstr[0] "Exported {n} split file to {folder}"

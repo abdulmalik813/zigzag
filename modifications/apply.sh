@@ -20,7 +20,6 @@ mod_names=(
   more_shapes
   canvas_cursor
   print_split
-  split_preview
   reliable_tests
 )
 

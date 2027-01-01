@@ -222,8 +222,6 @@ pub struct Studio {
     /// File › Export › Export Names…, while it's open.
     pub(crate) names_window: Option<crate::personalise::NamesWindow>,
     pub(crate) sizes_window: Option<crate::sizes::SizesWindow>,
-    /// File › Export › Split Large Design…, while it's open.
-    pub(crate) split_window: Option<crate::split_large::SplitWindow>,
     pub(crate) test_region: Option<crate::test_region::TestRegion>,
     /// The stitches still to sew (the player part way, a sew in progress),
     /// tessellated faded.
@@ -1023,7 +1021,6 @@ impl Studio {
             rehearsal: Default::default(),
             names_window: None,
             sizes_window: None,
-            split_window: None,
             test_region: None,
             faded_mesh: Default::default(),
             limited_mesh: Default::default(),
@@ -3181,7 +3178,6 @@ impl Studio {
         self.design_window(&ctx);
         self.names_window(&ctx);
         self.sizes_window(&ctx);
-        self.split_window(&ctx);
         self.test_region_window(&ctx);
         self.machine_window(&ctx);
         self.rehearsal_window(&ctx);
@@ -3287,7 +3283,6 @@ impl Studio {
             || self.test_region.is_some()
             || self.names_window.is_some()
             || self.sizes_window.is_some()
-            || self.split_window.is_some()
             || self.lettering.explorer.is_some()
             || self.guide_window_open()
     }

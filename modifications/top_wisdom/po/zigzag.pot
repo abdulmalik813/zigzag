@@ -40,7 +40,7 @@ msgstr ""
 msgid "Import Reference Image…"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/sizes.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr ""
 
@@ -64,7 +64,7 @@ msgstr ""
 msgid "Share…"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs src/studio/split_large.rs
+#: src/studio/commands.rs src/studio/personalise.rs src/studio/share.rs
 msgid "Export"
 msgstr ""
 
@@ -114,10 +114,6 @@ msgstr ""
 
 #: src/studio/commands.rs
 msgid "Export Sizes…"
-msgstr ""
-
-#: src/studio/commands.rs
-msgid "Split Large Design…"
 msgstr ""
 
 #: src/studio/commands.rs src/studio/template_ui.rs
@@ -4278,7 +4274,7 @@ msgstr ""
 msgid "Breaks in an outline narrower than this are closed, so the fill stays inside"
 msgstr ""
 
-#: src/editor/tools/build_tools.rs src/studio/split_large.rs src/studio/template_ui.rs
+#: src/editor/tools/build_tools.rs src/studio/template_ui.rs
 msgid "Overlap"
 msgstr ""
 
@@ -5213,7 +5209,7 @@ msgstr ""
 msgid "Adding fonts…"
 msgstr ""
 
-#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/add_fonts.rs src/studio/export_all.rs src/studio/sizes.rs
 msgid "it stopped before it was done"
 msgstr ""
 
@@ -6286,7 +6282,7 @@ msgstr ""
 msgid "Show in Folder"
 msgstr ""
 
-#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
+#: src/studio/browse.rs src/studio/convert_review.rs src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] ""
@@ -6324,7 +6320,7 @@ msgstr ""
 msgid "usually {value}"
 msgstr ""
 
-#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/split_large.rs src/studio/wlan/connect.rs
+#: src/studio/check_limits.rs src/studio/personalise.rs src/studio/wlan/connect.rs
 msgid "None chosen"
 msgstr ""
 
@@ -6915,7 +6911,7 @@ msgstr ""
 msgid "Differences"
 msgstr ""
 
-#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/wlan.rs
+#: src/studio/convert_review.rs src/studio/dock.rs src/studio/personalise.rs src/studio/review.rs src/studio/sew.rs src/studio/sizes.rs src/studio/wlan.rs
 msgid "Stop"
 msgstr ""
 
@@ -8270,7 +8266,7 @@ msgstr ""
 msgid "How close the wandering line comes to itself"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/split_large.rs
+#: src/studio/dock.rs
 msgid "Rows"
 msgstr ""
 
@@ -10897,7 +10893,7 @@ msgstr ""
 msgid "Choose a simpler drawing at least {size} across."
 msgstr ""
 
-#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs src/studio/split_large.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/settings.rs
 msgid "Choose…"
 msgstr ""
 
@@ -10997,7 +10993,7 @@ msgstr ""
 msgid "Pattern updated in {design}."
 msgstr ""
 
-#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs src/studio/split_large.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr ""
 
@@ -11013,7 +11009,7 @@ msgstr ""
 msgid "New Folder…"
 msgstr ""
 
-#: src/studio/personalise.rs src/studio/split_large.rs
+#: src/studio/personalise.rs
 msgid "Wrote {n} file"
 msgid_plural "Wrote {n} files"
 msgstr[0] ""
@@ -11089,7 +11085,7 @@ msgid_plural "{n} names"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs src/studio/test_region.rs
+#: src/studio/personalise.rs src/studio/sizes.rs src/studio/test_region.rs
 msgid "Format"
 msgstr ""
 
@@ -11105,11 +11101,11 @@ msgstr ""
 msgid "The files go here, each named after its name"
 msgstr ""
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/personalise.rs src/studio/sizes.rs
 msgid "Exported {n} of {total}"
 msgstr ""
 
-#: src/studio/personalise.rs src/studio/split_large.rs
+#: src/studio/personalise.rs
 msgid "{n} file in the folder will be replaced"
 msgid_plural "{n} files in the folder will be replaced"
 msgstr[0] ""
@@ -11135,7 +11131,7 @@ msgstr ""
 msgid "Widest: {name}"
 msgstr ""
 
-#: src/studio/personalise.rs src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/personalise.rs src/studio/sizes.rs
 msgid "Not written: {error}"
 msgstr ""
 
@@ -11615,7 +11611,7 @@ msgstr ""
 msgid "Copy (make a transformed copy)"
 msgstr ""
 
-#: src/studio/rotate.rs src/studio/split_large.rs
+#: src/studio/rotate.rs
 msgid "Preview"
 msgstr ""
 
@@ -13336,7 +13332,7 @@ msgstr ""
 msgid "{what}: {before} to {after}"
 msgstr ""
 
-#: src/studio/sizes.rs src/studio/split_large.rs
+#: src/studio/sizes.rs
 msgid "Stopped: nothing was written"
 msgstr ""
 
@@ -13453,76 +13449,6 @@ msgstr ""
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Stopped: {n} file was written"
-msgid_plural "Stopped: {n} files were written"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/studio/split_large.rs
-msgid "{n} empty tile left out"
-msgid_plural "{n} empty tiles left out"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/studio/split_large.rs
-msgid "The design has no stitches to split."
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Split Large Design"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-msgstr ""
-
-#: src/studio/split_large.rs src/studio/swatches.rs
-msgid "Columns"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "The files go here, named with their row and column"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Stitch order"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Stitch order {order} of {total}"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Row {row} · Column {col}"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Can't split: {error}"
-msgstr ""
-
-#: src/studio/split_large.rs src/studio/wlan/top_wisdom.rs
-msgid "Upload to Printer"
-msgstr ""
-
-#: src/studio/split_large.rs
-msgid "Exported {n} split file to {folder}"
-msgid_plural "Exported {n} split files to {folder}"
-msgstr[0] ""
-msgstr[1] ""
 
 #: src/studio/start_end.rs
 msgid "Pick"
@@ -13732,6 +13658,10 @@ msgstr ""
 #: src/studio/swatches.rs
 msgctxt "swatch grid"
 msgid "in"
+msgstr ""
+
+#: src/studio/swatches.rs
+msgid "Columns"
 msgstr ""
 
 #: src/studio/swatches.rs
@@ -15984,6 +15914,10 @@ msgid "Couldn't start the refresh: {error}"
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs
+msgid "Connect to a printer before uploading the design."
+msgstr ""
+
+#: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't read the name of {path}"
 msgstr ""
 
@@ -16052,6 +15986,10 @@ msgid "Connected to {host} · {status}"
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs
+msgid "Upload to Printer"
+msgstr ""
+
+#: src/studio/wlan/top_wisdom.rs
 msgid "Upload Design"
 msgstr ""
 
@@ -16113,10 +16051,6 @@ msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs
 msgid "Couldn't save the design before uploading."
-msgstr ""
-
-#: src/studio/wlan/top_wisdom.rs
-msgid "Connect to a printer before uploading the design."
 msgstr ""
 
 #: src/studio/wlan/top_wisdom.rs

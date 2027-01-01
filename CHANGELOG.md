@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **File › Export › Split Large Design…** is removed.
+
 ## 0.1.44 — 2027-01-01
 
 - A release is now published as soon as its Windows build is signed, so the
