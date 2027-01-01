@@ -433,7 +433,8 @@ The web package build starts once the release is published.
 
 ### Windows build cache image
 
-The Windows build stores its compiled output (`target/x86_64-pc-windows-msvc/release`)
+The Windows build stores its compiled output (the host files in
+`target/release` and the Windows files in `target/x86_64-pc-windows-msvc/release`)
 and the downloaded Cargo registry in a scratch image in GitHub Container
 Registry:
 
