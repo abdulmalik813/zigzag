@@ -135,6 +135,14 @@ jobs:
             mv "$workspace/.cargo/registry" "$HOME/.cargo/registry"
           fi
           rm -rf "$workspace/.cargo"
+          # The extracted output must look newer than the crate sources, and
+          # the checked-out ZigZag files newer still, so Cargo keeps the
+          # dependencies and rebuilds only the ZigZag crates.
+          if [ -d "$workspace/target" ]; then
+            find "$workspace/target" -type f -exec touch {} +
+          fi
+          sleep 2
+          (cd "$workspace" && git ls-files -z | xargs -0 touch)
           echo "Restored the build cache image."
 
       - name: Build release binaries
