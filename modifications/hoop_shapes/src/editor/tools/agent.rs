@@ -976,7 +976,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "feather_position": { "type": ["string", "null"], "enum": ["inside", "outside", null], "description": "Inside (default) shortens rows within the shape. Outside extends the tips beyond the outline." },
         "feather_side": { "type": ["string", "null"], "enum": ["start", "end", "both", null], "description": "Which end to feather along the fill direction, independent of sewing order." },
         "fill_underlay": { "description": "Fill underlay passes: \"walk\", a run just inside the edge, and \"rows\", sparse rows across the fill's. Or \"auto\": what the fabric needs, rows on standard and both on the others. An empty list is none.", "oneOf": [{ "type": "array", "items": { "type": "string", "enum": ["walk", "rows"] } }, { "type": "string", "enum": ["auto"] }] },
-        "motif": { "description": "A motif, drawn by you: a few open lines, repeated over the shape on a tile grid. On a fill it's a patterned fill (Program Split): the rows stay a solid fill and the needle also goes down wherever a row crosses a motif line, so the motif shows as a texture; lines running along the rows (the fill's angle) don't show. On kind motif, copies are sewn as rows of open running stitch, each copy's last point joined straight to the next copy's first, one tile to the right: draw it from its left edge to its right at the same height to chain cleanly (a wave, a zigzag, a loop). Give the lines in mm, [[[x, y], …], …], y down, laid out from their top-left corner; or SVG path data in mm (\"M0 2 C1 0 2 0 3 2\"); or the name of an object whose path becomes the motif (draw it first with add_svg, then delete it); null removes it. The result's motif_problems says what won't sew as drawn. Look at it with render_preview.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2 }, "maxItems": 40 }, { "type": "string" }, { "type": "integer" }, { "type": "null" }] },
+        "motif": { "description": "A motif, drawn by you: a few open lines, repeated over the shape on a tile grid. On a fill it's a patterned fill (Program Split): the rows stay a solid fill and the needle also goes down wherever a row crosses a motif line, so the motif shows as a texture; lines running along the rows (the fill's angle) don't show. On a satin fill it is a Flexi Split: the pattern is laid along the column in the layout flexi_layout sets, and a needle point goes down wherever a top stitch crosses a pattern line. On kind motif, copies are sewn as rows of open running stitch, each copy's last point joined straight to the next copy's first, one tile to the right: draw it from its left edge to its right at the same height to chain cleanly (a wave, a zigzag, a loop). Give the lines in mm, [[[x, y], …], …], y down, laid out from their top-left corner; or SVG path data in mm (\"M0 2 C1 0 2 0 3 2\"); or the name of an object whose path becomes the motif (draw it first with add_svg, then delete it); null removes it. The result's motif_problems says what won't sew as drawn. Look at it with render_preview.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2 }, "maxItems": 40 }, { "type": "string" }, { "type": "integer" }, { "type": "null" }] },
         "underlay_spacing_mm": { "type": ["number", "null"], "description": "Distance in mm between fill underlay rows or satin zigzag peaks (0.5 to 5). Smaller means denser. Null restores the automatic spacing." },
         "underlay_inset_mm": { "type": ["number", "null"], "description": "How far inside the shape's edge the underlay runs, 0 to 3 mm (0: on the edge; null: the stock 0.4). Satin: the contour and zigzag underlay (the center walk is on the middle), held to a quarter of the column's width so the two sides never cross. Fill: the underlay rows and edge walk. A tighter inset keeps the underlay from showing through at the edge; a looser one, from pushing the edge out." },
         "underlay_length_mm": { "type": ["number", "null"], "description": "One length in mm (1 to 7) for all active fill passes or satin center and contour. Null restores each default (2 mm edge walk, 3 mm rows, 2.5 mm satin). When the two fill lengths differ, settings reports null and lists both in underlay_lengths_mm." },
@@ -1012,6 +1012,11 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "motif_align": { "type": ["string", "null"], "enum": ["shape", "page", null], "description": "What a motif's copies are lined up with. shape: the object's top-left corner, so whole copies start at its edges (what an object given its first motif gets). page (null): the page's corner, so objects drawn together share one pattern, as cut from one cloth. For a fill's texture and for kind motif." },
         "motif_offset_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "How far a motif's copies are moved from what they're lined up with (motif_align), [right, down] in mm (-50 to 50; PE-Design's H-Offset and V-Offset). Null: not moved." },
         "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
+        "flexi_layout": { "type": ["string", "null"], "enum": ["line", "line-scaled", "rows", "rows-scaled", null], "description": "On a satin with a motif (Flexi Split): where the pattern is laid in the column. line: one line down the center (the default, also null); line-scaled: spans the column's width and shrinks as it narrows; rows: rows across the column; rows-scaled: rows at their own size where the column is widest, shrinking with it." },
+        "flexi_size_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "On a satin with a motif: the copy size [Size X along the column, Size Y across it] in mm (1 to 50). Null: the pattern's own size. Used in single-line and rows layouts (the scaled layouts follow the column's width)." },
+        "flexi_gap_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "On a satin with a motif: [Column spacing, Row spacing] in mm (-20 to 50; below 0 they overlap). Null: 0, so copies touch." },
+        "flexi_indent_mm": { "type": ["number", "null"], "description": "On a satin with a motif: distance from the column's first stitch to the first pattern, mm (0 to 200). Null: 0." },
+        "flexi_offsets_pct": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "On a satin with a motif: [Column offset, Row offset] in percent. Column offset slides the line of patterns along the column (0 to 100); Row offset shifts each row against the one before (-100 to 100; 50 lays them like bricks). Null: 0." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
         "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape or echoes, in even rows: how they pass a corner into the shape, as at the top of a heart (for echo, a corner of the hole they go round): round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square; for echo, round." },
         "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
@@ -1660,6 +1665,27 @@ impl Workspace {
                 }
             }
             Kind::Skip | Kind::Manual => {}
+        }
+        if kind == Kind::Satin && p.motif.is_some() {
+            settings.insert("motif".into(), json!(p.motif));
+            settings.insert("flexi_layout".into(), json!(p.flexi.layout().name()));
+            if p.flexi.size_x.is_some() || p.flexi.size_y.is_some() {
+                settings.insert("flexi_size_mm".into(), json!([p.flexi.size_x, p.flexi.size_y]));
+            }
+            if p.flexi.gap_x.is_some() || p.flexi.gap_y.is_some() {
+                settings.insert("flexi_gap_mm".into(), json!([p.flexi.gap_x, p.flexi.gap_y]));
+            }
+            if let Some(indent) = p.flexi.indent {
+                settings.insert("flexi_indent_mm".into(), json!(indent));
+            }
+            if p.flexi.line.is_some() || p.flexi.row.is_some() {
+                settings.insert("flexi_offsets_pct".into(), json!([p.flexi.line, p.flexi.row]));
+            }
+            let problems: Vec<String> = crate::design::flexi_warnings(p)
+                .into_iter()
+                .map(|(_, text)| text)
+                .collect();
+            settings.insert("flexi_problems".into(), json!(problems));
         }
         if matches!(kind, Kind::Fill | Kind::Motif) && p.motif.is_some() {
             settings.insert("motif".into(), json!(p.motif));
@@ -4856,6 +4882,55 @@ impl Workspace {
                     .filter(|(x, y)| x.abs() <= most && y.abs() <= most)
                     .ok_or("motif_offset_mm must be [right, down] in mm, each -50 to 50, or null")?;
                 p.offset = (xy != (0.0, 0.0)).then_some(xy);
+            }
+        }
+        match args.get("flexi_layout") {
+            None => {}
+            Some(Value::Null) => p.flexi.layout = None,
+            Some(v) => {
+                let l = v
+                    .as_str()
+                    .and_then(crate::stitch::satin::FlexiLayout::parse)
+                    .ok_or("flexi_layout must be line, line-scaled, rows, rows-scaled or null")?;
+                p.flexi.layout = (l != crate::stitch::satin::FlexiLayout::SingleLine).then_some(l);
+            }
+        }
+        let pair = |key: &str, lo: f64, hi: f64| -> Result<Option<Option<(f64, f64)>>, String> {
+            match args.get(key) {
+                None => Ok(None),
+                Some(Value::Null) => Ok(Some(None)),
+                Some(v) => {
+                    let xy = v
+                        .as_array()
+                        .filter(|a| a.len() == 2)
+                        .and_then(|a| Some((a[0].as_f64()?, a[1].as_f64()?)))
+                        .filter(|(x, y)| x.is_finite() && y.is_finite() && *x >= lo && *x <= hi && *y >= lo && *y <= hi)
+                        .ok_or(format!("{key} must be [x, y] in range {lo} to {hi}, or null"))?;
+                    Ok(Some(Some(xy)))
+                }
+            }
+        };
+        if let Some(v) = pair("flexi_size_mm", 1.0, 50.0)? {
+            p.flexi.size_x = v.map(|v| v.0);
+            p.flexi.size_y = v.map(|v| v.1);
+        }
+        if let Some(v) = pair("flexi_gap_mm", -20.0, 50.0)? {
+            p.flexi.gap_x = v.map(|v| v.0);
+            p.flexi.gap_y = v.map(|v| v.1);
+        }
+        if let Some(v) = pair("flexi_offsets_pct", -100.0, 100.0)? {
+            p.flexi.line = v.map(|v| v.0.clamp(0.0, 100.0));
+            p.flexi.row = v.map(|v| v.1);
+        }
+        match args.get("flexi_indent_mm") {
+            None => {}
+            Some(Value::Null) => p.flexi.indent = None,
+            Some(v) => {
+                let mm = v
+                    .as_f64()
+                    .filter(|mm| mm.is_finite() && (0.0..=200.0).contains(mm))
+                    .ok_or("flexi_indent_mm must be a number from 0 to 200, or null")?;
+                p.flexi.indent = Some(mm);
             }
         }
         if let Some(v) = flag("pattern_only")? {

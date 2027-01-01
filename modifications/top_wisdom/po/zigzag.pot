@@ -1464,8 +1464,84 @@ msgstr ""
 msgid "Ribbons"
 msgstr ""
 
-#: shapes/starter.json src/studio/shapes.rs
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Diamond"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Circle"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Spiral"
+msgstr ""
+
+#: src/document/patterns.rs src/stitch/motif.rs
+msgid "Brick"
+msgstr ""
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Star"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Clamshell"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Lattice"
+msgstr ""
+
+#: shapes/starter.json src/document/patterns.rs
+msgid "Heartbeat"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Zigzag"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Staircase"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Rainfall"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Honeycomb"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Chain"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Seigaiha"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Ogee"
+msgstr ""
+
+#: src/document/patterns.rs
+msgid "Chevron"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Wave"
+msgstr ""
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
 msgid "Heart"
+msgstr ""
+
+#: src/document/patterns.rs src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
 msgstr ""
 
 #: shapes/starter.json
@@ -1474,10 +1550,6 @@ msgstr ""
 
 #: shapes/starter.json
 msgid "Folk Heart"
-msgstr ""
-
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Star"
 msgstr ""
 
 #: shapes/starter.json
@@ -1492,10 +1564,6 @@ msgstr ""
 msgid "Spade"
 msgstr ""
 
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Diamond"
-msgstr ""
-
 #: shapes/starter.json
 msgid "Peace"
 msgstr ""
@@ -1506,10 +1574,6 @@ msgstr ""
 
 #: shapes/starter.json
 msgid "Broken Heart"
-msgstr ""
-
-#: shapes/starter.json
-msgid "Heartbeat"
 msgstr ""
 
 #: shapes/starter.json
@@ -2532,10 +2596,6 @@ msgstr ""
 msgid "Ellipse"
 msgstr ""
 
-#: src/studio/settings.rs src/studio/shapes.rs
-msgid "Triangle"
-msgstr ""
-
 #: src/studio/shapes.rs
 msgid "Arrow"
 msgstr ""
@@ -2808,6 +2868,14 @@ msgstr ""
 
 #: src/issue_text.rs
 msgid "The motif ends {gap} mm from where the next copy starts (its start, one tile to the right): a straight stitch joins them."
+msgstr ""
+
+#: src/issue_text.rs
+msgid "This pattern's lines run the same way as the satin's stitches, so almost nothing crosses them and it barely shows."
+msgstr ""
+
+#: src/issue_text.rs
+msgid "These settings leave the patterns no room, so the satin is sewn plain. Raise the size or the spacing."
 msgstr ""
 
 #: src/issue_text.rs
@@ -3584,10 +3652,6 @@ msgstr ""
 #: src/cloth.rs
 msgctxt "cloth"
 msgid "Towel"
-msgstr ""
-
-#: src/stitch/motif.rs
-msgid "Brick"
 msgstr ""
 
 #: src/stitch/motif.rs
@@ -7970,10 +8034,6 @@ msgstr ""
 msgid "Echo"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Circle"
-msgstr ""
-
 #: src/studio/dock.rs
 msgid "Rays"
 msgstr ""
@@ -8092,14 +8152,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Fills the shape with rows of yarn"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Zigzag"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -8897,10 +8949,6 @@ msgid "Peak"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Wave"
-msgstr ""
-
-#: src/studio/dock.rs
 msgid "Row Shape"
 msgstr ""
 
@@ -9042,6 +9090,62 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Size X"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How long one pattern is along the column"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Size Y"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How wide one pattern is across the column"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Indent"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Distance from the column's first stitch to the first pattern"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Column spacing"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Space between one pattern and the next along the column; below 0 they overlap"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Column offset"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Row spacing"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Space between the rows of patterns across the column; below 0 they overlap"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Row offset"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Shifts each row along against the one before; 50% lays them like bricks"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -10877,6 +10981,14 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#: src/studio/patterns.rs src/studio/settings.rs src/studio/slash.rs
+msgid "Default"
+msgstr ""
+
+#: src/studio/patterns.rs
+msgid "Plain satin, no pattern"
+msgstr ""
+
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
 msgstr ""
@@ -12275,10 +12387,6 @@ msgstr ""
 msgid "The agent the Agent panel talks to. Changing it starts a new chat."
 msgstr ""
 
-#: src/studio/settings.rs src/studio/slash.rs
-msgid "Default"
-msgstr ""
-
 #: src/studio/settings.rs
 msgid "Effort"
 msgstr ""
@@ -13658,10 +13766,6 @@ msgstr ""
 #: src/studio/swatches.rs
 msgctxt "swatch grid"
 msgid "in"
-msgstr ""
-
-#: src/studio/swatches.rs
-msgid "Columns"
 msgstr ""
 
 #: src/studio/swatches.rs

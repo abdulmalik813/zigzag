@@ -7264,7 +7264,7 @@ impl Studio {
             }
             self.show_around_to(around_to);
         }
-        if current == Kind::Motif && self.pattern_controls(ui, &subjects) {
+        if matches!(current, Kind::Motif | Kind::Satin) && self.pattern_controls(ui, &subjects) {
             return;
         }
         // The remaining controls depend on how the pattern is sewn.
@@ -7373,6 +7373,8 @@ impl Studio {
             design::shape_motif(pr).map(|m| {
                 zigzag::stitch::motif::warnings(&m, current == Kind::Fill, pr.fill_angle().to_radians())
             }).unwrap_or_default()
+        } else if current == Kind::Satin && !mixed.has(Setting::Motif) {
+            design::flexi_warnings(pr)
         } else {
             Vec::new()
         };
@@ -7578,6 +7580,10 @@ impl Studio {
                             default_width,
                             (satin.show_brushes, guided_satin, satin.pen),
                         );
+                    }
+                    if pr.motif.is_some() {
+                        flexi_rows(fm, pr, &mixed, &warnings);
+                        fm.divider();
                     }
                     if directs {
                         fm.row(tr("Direction"), |ui, _| {
@@ -11524,6 +11530,119 @@ fn only_pattern_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
             pr.only_pattern = Some(on);
         }
     });
+}
+
+/// Flexi Split: the satin's pattern layout, size, spacing and offsets.
+fn flexi_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(WarningAt, String)]) {
+    use zigzag::stitch::satin::FlexiLayout;
+    if mixed.has(Setting::Motif) || design::shape_motif(pr).is_none() {
+        return;
+    }
+    let layout_now = pr.flexi.layout();
+    fm.row(tr("Layout"), |ui, lid| {
+        let many = mixed.has(Setting::FlexiLayout);
+        let shown = if many { theme::MIXED } else { tr(layout_now.label()) };
+        let menu = egui::ComboBox::from_id_salt("flexi-layout").selected_text(shown);
+        stitch_menu(ui, lid, menu, shown, |ui| {
+            for l in FlexiLayout::ALL {
+                if ui.selectable_label(!many && l == layout_now, tr(l.label())).clicked() {
+                    mixed.set(Setting::FlexiLayout, true);
+                    pr.flexi.layout = (l != FlexiLayout::default()).then_some(l);
+                }
+            }
+        });
+    });
+    let (bx, by) = design::shape_motif_size(pr).unwrap_or((16.0, 16.0));
+    if !layout_now.scaled() {
+        set_row(
+            fm,
+            mixed,
+            Setting::FlexiSizeX,
+            tr("Size X"),
+            &mut pr.flexi.size_x,
+            bx,
+            1.0..=50.0,
+            " mm",
+            0.1,
+            tr("How long one pattern is along the column"),
+        );
+        set_row(
+            fm,
+            mixed,
+            Setting::FlexiSizeY,
+            tr("Size Y"),
+            &mut pr.flexi.size_y,
+            by,
+            1.0..=50.0,
+            " mm",
+            0.1,
+            tr("How wide one pattern is across the column"),
+        );
+    }
+    set_row(
+        fm,
+        mixed,
+        Setting::FlexiIndent,
+        tr("Indent"),
+        &mut pr.flexi.indent,
+        0.0,
+        0.0..=200.0,
+        " mm",
+        0.1,
+        tr("Distance from the column's first stitch to the first pattern"),
+    );
+    set_row(
+        fm,
+        mixed,
+        Setting::FlexiGapX,
+        tr("Column spacing"),
+        &mut pr.flexi.gap_x,
+        0.0,
+        -20.0..=50.0,
+        " mm",
+        0.1,
+        tr("Space between one pattern and the next along the column; below 0 they overlap"),
+    );
+    set_row(
+        fm,
+        mixed,
+        Setting::FlexiLine,
+        tr("Column offset"),
+        &mut pr.flexi.line,
+        0.0,
+        0.0..=100.0,
+        " %",
+        1.0,
+        tr("Slides the line of patterns along the column, as a share of one pattern and the space after it"),
+    );
+    if layout_now.rows() {
+        set_row(
+            fm,
+            mixed,
+            Setting::FlexiGapY,
+            tr("Row spacing"),
+            &mut pr.flexi.gap_y,
+            0.0,
+            -20.0..=50.0,
+            " mm",
+            0.1,
+            tr("Space between the rows of patterns across the column; below 0 they overlap"),
+        );
+        set_row(
+            fm,
+            mixed,
+            Setting::FlexiRow,
+            tr("Row offset"),
+            &mut pr.flexi.row,
+            0.0,
+            -100.0..=100.0,
+            " %",
+            1.0,
+            tr("Shifts each row along against the one before; 50% lays them like bricks"),
+        );
+    }
+    motif_warning(fm, warnings, WarningAt::Tile);
+    motif_warning(fm, warnings, WarningAt::Angle);
 }
 
 fn repeat_spacing(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(WarningAt, String)]) {

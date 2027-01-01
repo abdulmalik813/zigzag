@@ -1467,9 +1467,85 @@ msgstr "চাঁদ"
 msgid "Ribbons"
 msgstr "ফিতার রেখা"
 
-#: shapes/starter.json src/studio/shapes.rs
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Diamond"
+msgstr "রুইতন"
+
+#: src/document/patterns.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Circle"
+msgstr "বৃত্ত"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Spiral"
+msgstr "স্পাইরাল"
+
+#: src/document/patterns.rs src/stitch/motif.rs
+msgid "Brick"
+msgstr "ব্রিক"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Star"
+msgstr "তারা"
+
+#: src/document/patterns.rs
+msgid "Clamshell"
+msgstr "Clamshell"
+
+#: src/document/patterns.rs
+msgid "Lattice"
+msgstr "Lattice"
+
+#: shapes/starter.json src/document/patterns.rs
+msgid "Heartbeat"
+msgstr "হৃৎস্পন্দন"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Zigzag"
+msgstr "জিগজ্যাগ"
+
+#: src/document/patterns.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr "কলাম"
+
+#: src/document/patterns.rs
+msgid "Staircase"
+msgstr "Staircase"
+
+#: src/document/patterns.rs
+msgid "Rainfall"
+msgstr "Rainfall"
+
+#: src/document/patterns.rs
+msgid "Honeycomb"
+msgstr "Honeycomb"
+
+#: src/document/patterns.rs
+msgid "Chain"
+msgstr "Chain"
+
+#: src/document/patterns.rs
+msgid "Seigaiha"
+msgstr "Seigaiha"
+
+#: src/document/patterns.rs
+msgid "Ogee"
+msgstr "Ogee"
+
+#: src/document/patterns.rs
+msgid "Chevron"
+msgstr "Chevron"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Wave"
+msgstr "ওয়েভ"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
 msgid "Heart"
 msgstr "হৃদয়"
+
+#: src/document/patterns.rs src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
+msgstr "ত্রিভুজ"
 
 #: shapes/starter.json
 msgid "Symbols"
@@ -1478,10 +1554,6 @@ msgstr "প্রতীক"
 #: shapes/starter.json
 msgid "Folk Heart"
 msgstr "লোকজ হৃদয়"
-
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Star"
-msgstr "তারা"
 
 #: shapes/starter.json
 msgid "Sparkle"
@@ -1495,10 +1567,6 @@ msgstr "চিড়িতন"
 msgid "Spade"
 msgstr "ইস্কাপন"
 
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Diamond"
-msgstr "রুইতন"
-
 #: shapes/starter.json
 msgid "Peace"
 msgstr "শান্তি"
@@ -1510,10 +1578,6 @@ msgstr "হাতে হৃদয়"
 #: shapes/starter.json
 msgid "Broken Heart"
 msgstr "ভাঙা হৃদয়"
-
-#: shapes/starter.json
-msgid "Heartbeat"
-msgstr "হৃৎস্পন্দন"
 
 #: shapes/starter.json
 msgid "Shooting Star"
@@ -2535,10 +2599,6 @@ msgstr "আয়তক্ষেত্র"
 msgid "Ellipse"
 msgstr "উপবৃত্ত"
 
-#: src/studio/settings.rs src/studio/shapes.rs
-msgid "Triangle"
-msgstr "ত্রিভুজ"
-
 #: src/studio/shapes.rs
 msgid "Arrow"
 msgstr "Arrow"
@@ -2812,6 +2872,14 @@ msgstr "মোটিফের {share}% অংশ ফিলের সারি �
 #: src/issue_text.rs
 msgid "The motif ends {gap} mm from where the next copy starts (its start, one tile to the right): a straight stitch joins them."
 msgstr "মোটিফ যেখানে শেষ হয়, পরের কপির শুরু সেখান থেকে {gap} mm দূরে (মোটিফের নিজের শুরু, এক টাইল ডানে): একটি সোজা স্টিচ দুটিকে জোড়ে।"
+
+#: src/issue_text.rs
+msgid "This pattern's lines run the same way as the satin's stitches, so almost nothing crosses them and it barely shows."
+msgstr "এই নকশার রেখাগুলো স্যাটিনের সেলাইয়ের মতো একই দিকে যায়, তাই প্রায় কিছুই তাদের অতিক্রম করে না এবং নকশাটি প্রায় দেখা যায় না।"
+
+#: src/issue_text.rs
+msgid "These settings leave the patterns no room, so the satin is sewn plain. Raise the size or the spacing."
+msgstr "এই সেটিংস নকশাকে জায়গা দেয় না, তাই স্যাটিন সাধারণ সেলাই হয়। আকার বা ফাঁক বাড়ান, নয়তো উভয়ই কিছুটা বাড়ান।"
 
 #: src/issue_text.rs
 msgid "Part of this shape is too small to fill with yarn, and isn't sewn. Choose Outline, or make it bigger."
@@ -3588,10 +3656,6 @@ msgstr "চামড়া"
 msgctxt "cloth"
 msgid "Towel"
 msgstr "তোয়ালে"
-
-#: src/stitch/motif.rs
-msgid "Brick"
-msgstr "ব্রিক"
 
 #: src/stitch/motif.rs
 msgid "Brick (columns)"
@@ -7973,10 +8037,6 @@ msgstr "শেপ"
 msgid "Echo"
 msgstr "ইকো"
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Circle"
-msgstr "বৃত্ত"
-
 #: src/studio/dock.rs
 msgid "Rays"
 msgstr "রশ্মি"
@@ -8096,14 +8156,6 @@ msgstr "আকৃতির আউটলাইন ঘিরে সুতোর �
 #: src/studio/dock.rs
 msgid "Fills the shape with rows of yarn"
 msgstr "আকৃতিটি সুতোর সারি দিয়ে ভরে"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "স্পাইরাল"
-
-#: src/studio/dock.rs
-msgid "Zigzag"
-msgstr "জিগজ্যাগ"
 
 #: src/studio/dock.rs
 msgid "The yarn goes round and round, following the outline"
@@ -8900,10 +8952,6 @@ msgid "Peak"
 msgstr "চূড়া"
 
 #: src/studio/dock.rs
-msgid "Wave"
-msgstr "ওয়েভ"
-
-#: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "সারির আকার"
 
@@ -9046,6 +9094,62 @@ msgstr "শুধু প্যাটার্ন"
 #: src/studio/dock.rs
 msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
 msgstr "সুইয়ের পয়েন্ট শুধু প্যাটার্নে, আর যেখানে স্টিচ দৈর্ঘ্যের চেয়ে লম্বা হতো"
+
+#: src/studio/dock.rs
+msgid "Size X"
+msgstr "Size X"
+
+#: src/studio/dock.rs
+msgid "How long one pattern is along the column"
+msgstr "How long one pattern is along the column"
+
+#: src/studio/dock.rs
+msgid "Size Y"
+msgstr "Size Y"
+
+#: src/studio/dock.rs
+msgid "How wide one pattern is across the column"
+msgstr "How wide one pattern is across the column"
+
+#: src/studio/dock.rs
+msgid "Indent"
+msgstr "Indent"
+
+#: src/studio/dock.rs
+msgid "Distance from the column's first stitch to the first pattern"
+msgstr "Distance from the column's first stitch to the first pattern"
+
+#: src/studio/dock.rs
+msgid "Column spacing"
+msgstr "Column spacing"
+
+#: src/studio/dock.rs
+msgid "Space between one pattern and the next along the column; below 0 they overlap"
+msgstr "Space between one pattern and the next along the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Column offset"
+msgstr "Column offset"
+
+#: src/studio/dock.rs
+msgid "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+msgstr "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+
+#: src/studio/dock.rs
+msgid "Row spacing"
+msgstr "Row spacing"
+
+#: src/studio/dock.rs
+msgid "Space between the rows of patterns across the column; below 0 they overlap"
+msgstr "Space between the rows of patterns across the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Row offset"
+msgstr "Row offset"
+
+#: src/studio/dock.rs
+msgid "Shifts each row along against the one before; 50% lays them like bricks"
+msgstr "Shifts each row along against the one before; 50% lays them like bricks"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -10880,6 +10984,14 @@ msgstr "আমার প্যাটার্ন"
 msgid "All"
 msgstr "সব"
 
+#: src/studio/patterns.rs src/studio/settings.rs src/studio/slash.rs
+msgid "Default"
+msgstr "ডিফল্ট"
+
+#: src/studio/patterns.rs
+msgid "Plain satin, no pattern"
+msgstr "Plain satin, no pattern"
+
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
 msgstr "কিছু মেলেনি"
@@ -12279,10 +12391,6 @@ msgstr "চালায়"
 msgid "The agent the Agent panel talks to. Changing it starts a new chat."
 msgstr "এজেন্ট প্যানেল যে এজেন্টের সঙ্গে কথা বলে। বদলালে নতুন চ্যাট শুরু হয়।"
 
-#: src/studio/settings.rs src/studio/slash.rs
-msgid "Default"
-msgstr "ডিফল্ট"
-
 #: src/studio/settings.rs
 msgid "Effort"
 msgstr "ভাবনার মাত্রা"
@@ -13663,10 +13771,6 @@ msgstr "সোয়াচ"
 msgctxt "swatch grid"
 msgid "in"
 msgstr ","
-
-#: src/studio/swatches.rs
-msgid "Columns"
-msgstr "কলাম"
 
 #: src/studio/swatches.rs
 msgid "columns"
@@ -16447,54 +16551,3 @@ msgstr "স্ক্রিনের আকার…"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "জুমের মাত্রা"
-
-#~ msgid "Split Large Design…"
-#~ msgstr "Split Large Design…"
-
-#~ msgid "Stopped: {n} file was written"
-#~ msgid_plural "Stopped: {n} files were written"
-#~ msgstr[0] "Stopped: {n} file was written"
-#~ msgstr[1] "Stopped: {n} files were written"
-
-#~ msgid "{n} empty tile left out"
-#~ msgid_plural "{n} empty tiles left out"
-#~ msgstr[0] "{n} empty tile left out"
-#~ msgstr[1] "{n} empty tiles left out"
-
-#~ msgid "The design has no stitches to split."
-#~ msgstr "The design has no stitches to split."
-
-#~ msgid "Split Large Design"
-#~ msgstr "Split Large Design"
-
-#~ msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-#~ msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-
-#~ msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-#~ msgstr "শুধু মেশিন ফাইল। কাগজে বড় ডিজাইন প্রিন্ট করতে এই উইন্ডোটি বন্ধ করুন এবং ফাইল › প্রিন্ট › টেমপ্লেট… ব্যবহার করুন।"
-
-#~ msgid "The files go here, named with their row and column"
-#~ msgstr "The files go here, named with their row and column"
-
-#~ msgid "Stitch order"
-#~ msgstr "Stitch order"
-
-#~ msgid "Stitch order {order} of {total}"
-#~ msgstr "Stitch order {order} of {total}"
-
-#~ msgid "Row {row} · Column {col}"
-#~ msgstr "Row {row} · Column {col}"
-
-#~ msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-#~ msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-
-#~ msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-#~ msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-
-#~ msgid "Can't split: {error}"
-#~ msgstr "Can't split: {error}"
-
-#~ msgid "Exported {n} split file to {folder}"
-#~ msgid_plural "Exported {n} split files to {folder}"
-#~ msgstr[0] "Exported {n} split file to {folder}"
-#~ msgstr[1] "Exported {n} split files to {folder}"

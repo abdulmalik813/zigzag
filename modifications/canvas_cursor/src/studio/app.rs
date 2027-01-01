@@ -4562,6 +4562,14 @@ pub(crate) enum Setting {
     OffsetX,
     OffsetY,
     OnlyPattern,
+    FlexiLayout,
+    FlexiSizeX,
+    FlexiSizeY,
+    FlexiIndent,
+    FlexiGapX,
+    FlexiGapY,
+    FlexiLine,
+    FlexiRow,
     Contrast,
     Sews,
     Background,
@@ -4569,7 +4577,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 70] = [
+    pub(crate) const ALL: [Setting; 78] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4636,6 +4644,14 @@ impl Setting {
         Setting::OffsetX,
         Setting::OffsetY,
         Setting::OnlyPattern,
+        Setting::FlexiLayout,
+        Setting::FlexiSizeX,
+        Setting::FlexiSizeY,
+        Setting::FlexiIndent,
+        Setting::FlexiGapX,
+        Setting::FlexiGapY,
+        Setting::FlexiLine,
+        Setting::FlexiRow,
         Setting::Contrast,
         Setting::Sews,
         Setting::Background,
@@ -4651,6 +4667,9 @@ impl Setting {
         let kind = p.kind.unwrap_or(Kind::Fill);
         let filled = |s: &Shape| matches!(s.geometry, Geometry::Fill { .. });
         let both = |has: &dyn Fn(&Shape) -> bool| has(a) && has(b);
+        let is_satin_motif = |s: &Shape| {
+            s.params.kind == Some(Kind::Satin) && s.params.motif.is_some()
+        };
         // (A satin's spacing unless it's said goes by how wide it is.)
         let spacing = match kind {
             Kind::Fill | Kind::Tartan => Some(f.fill_spacing),
@@ -4874,6 +4893,30 @@ impl Setting {
                 both(&|s| s.params.motif.is_some())
                     && (p.only_pattern == Some(true)) != (q.only_pattern == Some(true))
             }
+            Setting::FlexiLayout => {
+                both(&is_satin_motif) && p.flexi.layout() != q.flexi.layout()
+            }
+            Setting::FlexiSizeX => {
+                both(&is_satin_motif) && p.flexi.size_x != q.flexi.size_x
+            }
+            Setting::FlexiSizeY => {
+                both(&is_satin_motif) && p.flexi.size_y != q.flexi.size_y
+            }
+            Setting::FlexiIndent => {
+                both(&is_satin_motif) && p.flexi.indent != q.flexi.indent
+            }
+            Setting::FlexiGapX => {
+                both(&is_satin_motif) && p.flexi.gap_x != q.flexi.gap_x
+            }
+            Setting::FlexiGapY => {
+                both(&is_satin_motif) && p.flexi.gap_y != q.flexi.gap_y
+            }
+            Setting::FlexiLine => {
+                both(&is_satin_motif) && p.flexi.line != q.flexi.line
+            }
+            Setting::FlexiRow => {
+                both(&is_satin_motif) && p.flexi.row != q.flexi.row
+            }
             Setting::Contrast => flash.contrast != other.contrast,
             Setting::Sews => flash.dark_fabric != other.dark_fabric,
             Setting::Background => flash.remove_background != other.remove_background,
@@ -5041,6 +5084,18 @@ pub(crate) fn share_changes_with(
         applique_tack: AppliqueTack, applique_cover: AppliqueCover,
         applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice,
         bends: Bends
+    );
+    // Flexi Split settings of a satin with a pattern: each its own unless set.
+    macro_rules! share_flexi {
+        ($($f:ident: $setting:ident),+) => {
+            $(if now.flexi.$f != was.flexi.$f || set == Some(Setting::$setting) {
+                p.flexi.$f = now.flexi.$f;
+            })+
+        };
+    }
+    share_flexi!(
+        layout: FlexiLayout, size_x: FlexiSizeX, size_y: FlexiSizeY, indent: FlexiIndent,
+        gap_x: FlexiGapX, gap_y: FlexiGapY, line: FlexiLine, row: FlexiRow
     );
     // (Made a spiral or rings, each goes round what it did.)
     if now.spiral != was.spiral || set == Some(Setting::Spiral) {

@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.45 — 2027-01-01
 
+- Wide satin shapes now close without gaps: turning rows keep the set spacing at the outer edge and reach flat ends, turning satin uses a zigzag underlay with 0.40 mm row steps, wide satin fills use full-area underlay rows, and padding keeps the main underlay. With **Vary split** on, split points also shift from row to row.
+- The stitch preview now draws the full 0.40 mm thread, so it matches the coverage check.
+- Satin fills can now use the 22 fill patterns as a **Flexi Split**: the pattern follows the column, with **Single line**, **Single line, scaled**, **Rows** and **Rows, scaled** layouts, sizes, spacing and offsets. Columns is not offered for a satin. The 22 patterns in the fill pattern library are Diamond, Circle, Spiral, Brick, Star, Clamshell, Lattice, Herringbone, Chevron, Wave, Heartbeat, Zigzag, Columns, Heart, Triangle, Staircase, Rainfall, Basket weave, Honeycomb, Chain, Seigaiha and Ogee.
 - Custom hoops and the design board can now be larger than 1000 × 1000 mm, up to 5000 × 5000 mm.
 - **File › Export › Split Large Design…** is removed.
 

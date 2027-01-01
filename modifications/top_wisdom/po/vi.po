@@ -1467,9 +1467,85 @@ msgstr "Mặt trăng"
 msgid "Ribbons"
 msgstr "Dải ruy băng"
 
-#: shapes/starter.json src/studio/shapes.rs
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Hình thoi"
+
+#: src/document/patterns.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Circle"
+msgstr "Hình tròn"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Spiral"
+msgstr "Xoắn ốc"
+
+#: src/document/patterns.rs src/stitch/motif.rs
+msgid "Brick"
+msgstr "So le"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Star"
+msgstr "Ngôi sao"
+
+#: src/document/patterns.rs
+msgid "Clamshell"
+msgstr "Clamshell"
+
+#: src/document/patterns.rs
+msgid "Lattice"
+msgstr "Lattice"
+
+#: shapes/starter.json src/document/patterns.rs
+msgid "Heartbeat"
+msgstr "Nhịp tim"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Zigzag"
+msgstr "Zích zắc"
+
+#: src/document/patterns.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr "Cột"
+
+#: src/document/patterns.rs
+msgid "Staircase"
+msgstr "Staircase"
+
+#: src/document/patterns.rs
+msgid "Rainfall"
+msgstr "Rainfall"
+
+#: src/document/patterns.rs
+msgid "Honeycomb"
+msgstr "Honeycomb"
+
+#: src/document/patterns.rs
+msgid "Chain"
+msgstr "Chain"
+
+#: src/document/patterns.rs
+msgid "Seigaiha"
+msgstr "Seigaiha"
+
+#: src/document/patterns.rs
+msgid "Ogee"
+msgstr "Ogee"
+
+#: src/document/patterns.rs
+msgid "Chevron"
+msgstr "Chevron"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Wave"
+msgstr "Lượn sóng"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
 msgid "Heart"
 msgstr "Trái tim"
+
+#: src/document/patterns.rs src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
+msgstr "Tam giác"
 
 #: shapes/starter.json
 msgid "Symbols"
@@ -1478,10 +1554,6 @@ msgstr "Biểu tượng"
 #: shapes/starter.json
 msgid "Folk Heart"
 msgstr "Trái tim dân gian"
-
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Star"
-msgstr "Ngôi sao"
 
 #: shapes/starter.json
 msgid "Sparkle"
@@ -1495,10 +1567,6 @@ msgstr "Chuồn"
 msgid "Spade"
 msgstr "Bích"
 
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Diamond"
-msgstr "Hình thoi"
-
 #: shapes/starter.json
 msgid "Peace"
 msgstr "Hòa bình"
@@ -1510,10 +1578,6 @@ msgstr "Trái tim trên tay"
 #: shapes/starter.json
 msgid "Broken Heart"
 msgstr "Trái tim tan vỡ"
-
-#: shapes/starter.json
-msgid "Heartbeat"
-msgstr "Nhịp tim"
 
 #: shapes/starter.json
 msgid "Shooting Star"
@@ -2535,10 +2599,6 @@ msgstr "Hình chữ nhật"
 msgid "Ellipse"
 msgstr "Hình elip"
 
-#: src/studio/settings.rs src/studio/shapes.rs
-msgid "Triangle"
-msgstr "Tam giác"
-
 #: src/studio/shapes.rs
 msgid "Arrow"
 msgstr "Arrow"
@@ -2805,6 +2865,14 @@ msgstr "{share}% họa tiết chạy dọc theo hàng mũi phủ nên sẽ khôn
 #: src/issue_text.rs
 msgid "The motif ends {gap} mm from where the next copy starts (its start, one tile to the right): a straight stitch joins them."
 msgstr "Họa tiết kết thúc cách chỗ bản sao kế tiếp bắt đầu {gap} mm (điểm đầu của nó, dời sang phải một ô lặp): một mũi thẳng sẽ nối hai điểm."
+
+#: src/issue_text.rs
+msgid "This pattern's lines run the same way as the satin's stitches, so almost nothing crosses them and it barely shows."
+msgstr "Các đường của họa tiết này chạy cùng hướng với mũi chỉ sa tanh, nên gần như không có gì cắt ngang chúng và họa tiết hầu như không hiện rõ."
+
+#: src/issue_text.rs
+msgid "These settings leave the patterns no room, so the satin is sewn plain. Raise the size or the spacing."
+msgstr "Các cài đặt này không để lại chỗ cho họa tiết, nên sa tanh được may trơn. Hãy tăng kích thước hoặc khoảng cách."
 
 #: src/issue_text.rs
 msgid "Part of this shape is too small to fill with yarn, and isn't sewn. Choose Outline, or make it bigger."
@@ -3577,10 +3645,6 @@ msgstr "Da"
 msgctxt "cloth"
 msgid "Towel"
 msgstr "Khăn bông"
-
-#: src/stitch/motif.rs
-msgid "Brick"
-msgstr "So le"
 
 #: src/stitch/motif.rs
 msgid "Brick (columns)"
@@ -7883,10 +7947,6 @@ msgstr "Hình"
 msgid "Echo"
 msgstr "Vọng"
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Circle"
-msgstr "Hình tròn"
-
 #: src/studio/dock.rs
 msgid "Rays"
 msgstr "Tia"
@@ -8006,14 +8066,6 @@ msgstr "Đính một sợi dọc theo viền của hình"
 #: src/studio/dock.rs
 msgid "Fills the shape with rows of yarn"
 msgstr "Lấp đầy hình bằng các hàng sợi"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "Xoắn ốc"
-
-#: src/studio/dock.rs
-msgid "Zigzag"
-msgstr "Zích zắc"
 
 #: src/studio/dock.rs
 msgid "The yarn goes round and round, following the outline"
@@ -8807,10 +8859,6 @@ msgid "Peak"
 msgstr "Đỉnh nhọn"
 
 #: src/studio/dock.rs
-msgid "Wave"
-msgstr "Lượn sóng"
-
-#: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "Dạng hàng"
 
@@ -8953,6 +9001,62 @@ msgstr "Chỉ hoa văn"
 #: src/studio/dock.rs
 msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
 msgstr "Chỉ đặt điểm kim trên hoa văn và ở chỗ mũi thêu sẽ dài hơn mức Dài"
+
+#: src/studio/dock.rs
+msgid "Size X"
+msgstr "Size X"
+
+#: src/studio/dock.rs
+msgid "How long one pattern is along the column"
+msgstr "How long one pattern is along the column"
+
+#: src/studio/dock.rs
+msgid "Size Y"
+msgstr "Size Y"
+
+#: src/studio/dock.rs
+msgid "How wide one pattern is across the column"
+msgstr "How wide one pattern is across the column"
+
+#: src/studio/dock.rs
+msgid "Indent"
+msgstr "Indent"
+
+#: src/studio/dock.rs
+msgid "Distance from the column's first stitch to the first pattern"
+msgstr "Distance from the column's first stitch to the first pattern"
+
+#: src/studio/dock.rs
+msgid "Column spacing"
+msgstr "Column spacing"
+
+#: src/studio/dock.rs
+msgid "Space between one pattern and the next along the column; below 0 they overlap"
+msgstr "Space between one pattern and the next along the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Column offset"
+msgstr "Column offset"
+
+#: src/studio/dock.rs
+msgid "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+msgstr "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+
+#: src/studio/dock.rs
+msgid "Row spacing"
+msgstr "Row spacing"
+
+#: src/studio/dock.rs
+msgid "Space between the rows of patterns across the column; below 0 they overlap"
+msgstr "Space between the rows of patterns across the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Row offset"
+msgstr "Row offset"
+
+#: src/studio/dock.rs
+msgid "Shifts each row along against the one before; 50% lays them like bricks"
+msgstr "Shifts each row along against the one before; 50% lays them like bricks"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -10762,6 +10866,14 @@ msgstr "Hoa văn của tôi"
 msgid "All"
 msgstr "Tất cả"
 
+#: src/studio/patterns.rs src/studio/settings.rs src/studio/slash.rs
+msgid "Default"
+msgstr "Mặc định"
+
+#: src/studio/patterns.rs
+msgid "Plain satin, no pattern"
+msgstr "Plain satin, no pattern"
+
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
 msgstr "Không tìm thấy"
@@ -12142,10 +12254,6 @@ msgstr "Chạy bằng"
 msgid "The agent the Agent panel talks to. Changing it starts a new chat."
 msgstr "Trợ lý mà bảng Trợ lý trò chuyện cùng. Đổi trợ lý sẽ bắt đầu cuộc trò chuyện mới."
 
-#: src/studio/settings.rs src/studio/slash.rs
-msgid "Default"
-msgstr "Mặc định"
-
 #: src/studio/settings.rs
 msgid "Effort"
 msgstr "Mức suy nghĩ"
@@ -13519,10 +13627,6 @@ msgstr "Mẫu thử"
 msgctxt "swatch grid"
 msgid "in"
 msgstr "xếp"
-
-#: src/studio/swatches.rs
-msgid "Columns"
-msgstr "Cột"
 
 #: src/studio/swatches.rs
 msgid "columns"
@@ -16290,51 +16394,3 @@ msgstr "Kích thước màn hình…"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Mức thu phóng"
-
-#~ msgid "Split Large Design…"
-#~ msgstr "Split Large Design…"
-
-#~ msgid "Stopped: {n} file was written"
-#~ msgid_plural "Stopped: {n} files were written"
-#~ msgstr[0] "Stopped: {n} file was written"
-
-#~ msgid "{n} empty tile left out"
-#~ msgid_plural "{n} empty tiles left out"
-#~ msgstr[0] "{n} empty tile left out"
-
-#~ msgid "The design has no stitches to split."
-#~ msgstr "The design has no stitches to split."
-
-#~ msgid "Split Large Design"
-#~ msgstr "Split Large Design"
-
-#~ msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-#~ msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-
-#~ msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-#~ msgstr "Chỉ xuất tệp máy. Để in mẫu lớn ra giấy, hãy đóng cửa sổ này và dùng File › In › Mẫu định vị…"
-
-#~ msgid "The files go here, named with their row and column"
-#~ msgstr "The files go here, named with their row and column"
-
-#~ msgid "Stitch order"
-#~ msgstr "Stitch order"
-
-#~ msgid "Stitch order {order} of {total}"
-#~ msgstr "Stitch order {order} of {total}"
-
-#~ msgid "Row {row} · Column {col}"
-#~ msgstr "Row {row} · Column {col}"
-
-#~ msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-#~ msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-
-#~ msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-#~ msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-
-#~ msgid "Can't split: {error}"
-#~ msgstr "Can't split: {error}"
-
-#~ msgid "Exported {n} split file to {folder}"
-#~ msgid_plural "Exported {n} split files to {folder}"
-#~ msgstr[0] "Exported {n} split file to {folder}"

@@ -1473,9 +1473,85 @@ msgstr "Місяці"
 msgid "Ribbons"
 msgstr "Стрічки"
 
-#: shapes/starter.json src/studio/shapes.rs
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Ромб"
+
+#: src/document/patterns.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Circle"
+msgstr "Коло"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Spiral"
+msgstr "Спіраль"
+
+#: src/document/patterns.rs src/stitch/motif.rs
+msgid "Brick"
+msgstr "Цегляна кладка"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Star"
+msgstr "Зірка"
+
+#: src/document/patterns.rs
+msgid "Clamshell"
+msgstr "Clamshell"
+
+#: src/document/patterns.rs
+msgid "Lattice"
+msgstr "Lattice"
+
+#: shapes/starter.json src/document/patterns.rs
+msgid "Heartbeat"
+msgstr "Серцебиття"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Zigzag"
+msgstr "Зигзаг"
+
+#: src/document/patterns.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr "Стовпці"
+
+#: src/document/patterns.rs
+msgid "Staircase"
+msgstr "Staircase"
+
+#: src/document/patterns.rs
+msgid "Rainfall"
+msgstr "Rainfall"
+
+#: src/document/patterns.rs
+msgid "Honeycomb"
+msgstr "Honeycomb"
+
+#: src/document/patterns.rs
+msgid "Chain"
+msgstr "Chain"
+
+#: src/document/patterns.rs
+msgid "Seigaiha"
+msgstr "Seigaiha"
+
+#: src/document/patterns.rs
+msgid "Ogee"
+msgstr "Ogee"
+
+#: src/document/patterns.rs
+msgid "Chevron"
+msgstr "Chevron"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Wave"
+msgstr "Хвиля"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
 msgid "Heart"
 msgstr "Серце"
+
+#: src/document/patterns.rs src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
+msgstr "Трикутник"
 
 #: shapes/starter.json
 msgid "Symbols"
@@ -1484,10 +1560,6 @@ msgstr "Символи"
 #: shapes/starter.json
 msgid "Folk Heart"
 msgstr "Народне серце"
-
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Star"
-msgstr "Зірка"
 
 #: shapes/starter.json
 msgid "Sparkle"
@@ -1501,10 +1573,6 @@ msgstr "Трефа"
 msgid "Spade"
 msgstr "Піка"
 
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Diamond"
-msgstr "Ромб"
-
 #: shapes/starter.json
 msgid "Peace"
 msgstr "Мир"
@@ -1516,10 +1584,6 @@ msgstr "Серце в руці"
 #: shapes/starter.json
 msgid "Broken Heart"
 msgstr "Розбите серце"
-
-#: shapes/starter.json
-msgid "Heartbeat"
-msgstr "Серцебиття"
 
 #: shapes/starter.json
 msgid "Shooting Star"
@@ -2541,10 +2605,6 @@ msgstr "Прямокутник"
 msgid "Ellipse"
 msgstr "Еліпс"
 
-#: src/studio/settings.rs src/studio/shapes.rs
-msgid "Triangle"
-msgstr "Трикутник"
-
 #: src/studio/shapes.rs
 msgid "Arrow"
 msgstr "Arrow"
@@ -2825,6 +2885,14 @@ msgstr "{share}% мотиву проходить уздовж рядів зап�
 #: src/issue_text.rs
 msgid "The motif ends {gap} mm from where the next copy starts (its start, one tile to the right): a straight stitch joins them."
 msgstr "Мотив закінчується за {gap} мм від початку наступної копії (її початок – на одну плитку правіше): їх з’єднує прямий стібок."
+
+#: src/issue_text.rs
+msgid "This pattern's lines run the same way as the satin's stitches, so almost nothing crosses them and it barely shows."
+msgstr "Лінії цього візерунка йдуть у тому самому напрямку, що й стібки сатину, тому майже ніщо їх не перетинає, і візерунок ледве видно."
+
+#: src/issue_text.rs
+msgid "These settings leave the patterns no room, so the satin is sewn plain. Raise the size or the spacing."
+msgstr "Ці налаштування не залишають візерункам місця, тому сатин шиється гладким. Збільште розмір або проміжок."
 
 #: src/issue_text.rs
 msgid "Part of this shape is too small to fill with yarn, and isn't sewn. Choose Outline, or make it bigger."
@@ -3605,10 +3673,6 @@ msgstr "Шкіра"
 msgctxt "cloth"
 msgid "Towel"
 msgstr "Махрова тканина"
-
-#: src/stitch/motif.rs
-msgid "Brick"
-msgstr "Цегляна кладка"
 
 #: src/stitch/motif.rs
 msgid "Brick (columns)"
@@ -8308,10 +8372,6 @@ msgstr "Фігура"
 msgid "Echo"
 msgstr "Відлуння"
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Circle"
-msgstr "Коло"
-
 #: src/studio/dock.rs
 msgid "Rays"
 msgstr "Промені"
@@ -8431,14 +8491,6 @@ msgstr "Прикріплює одну нитку пряжі вздовж кон�
 #: src/studio/dock.rs
 msgid "Fills the shape with rows of yarn"
 msgstr "Заповнює форму рядами пряжі"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "Спіраль"
-
-#: src/studio/dock.rs
-msgid "Zigzag"
-msgstr "Зигзаг"
 
 #: src/studio/dock.rs
 msgid "The yarn goes round and round, following the outline"
@@ -9241,10 +9293,6 @@ msgid "Peak"
 msgstr "Вершина"
 
 #: src/studio/dock.rs
-msgid "Wave"
-msgstr "Хвиля"
-
-#: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "Форма рядів"
 
@@ -9387,6 +9435,62 @@ msgstr "Лише візерунок"
 #: src/studio/dock.rs
 msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
 msgstr "Точки проколів лише на візерунку й там, де стібок був би довшим за «Довжину»"
+
+#: src/studio/dock.rs
+msgid "Size X"
+msgstr "Size X"
+
+#: src/studio/dock.rs
+msgid "How long one pattern is along the column"
+msgstr "How long one pattern is along the column"
+
+#: src/studio/dock.rs
+msgid "Size Y"
+msgstr "Size Y"
+
+#: src/studio/dock.rs
+msgid "How wide one pattern is across the column"
+msgstr "How wide one pattern is across the column"
+
+#: src/studio/dock.rs
+msgid "Indent"
+msgstr "Indent"
+
+#: src/studio/dock.rs
+msgid "Distance from the column's first stitch to the first pattern"
+msgstr "Distance from the column's first stitch to the first pattern"
+
+#: src/studio/dock.rs
+msgid "Column spacing"
+msgstr "Column spacing"
+
+#: src/studio/dock.rs
+msgid "Space between one pattern and the next along the column; below 0 they overlap"
+msgstr "Space between one pattern and the next along the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Column offset"
+msgstr "Column offset"
+
+#: src/studio/dock.rs
+msgid "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+msgstr "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+
+#: src/studio/dock.rs
+msgid "Row spacing"
+msgstr "Row spacing"
+
+#: src/studio/dock.rs
+msgid "Space between the rows of patterns across the column; below 0 they overlap"
+msgstr "Space between the rows of patterns across the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Row offset"
+msgstr "Row offset"
+
+#: src/studio/dock.rs
+msgid "Shifts each row along against the one before; 50% lays them like bricks"
+msgstr "Shifts each row along against the one before; 50% lays them like bricks"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -11354,6 +11458,14 @@ msgstr "Мої візерунки"
 msgid "All"
 msgstr "Усі"
 
+#: src/studio/patterns.rs src/studio/settings.rs src/studio/slash.rs
+msgid "Default"
+msgstr "Типово"
+
+#: src/studio/patterns.rs
+msgid "Plain satin, no pattern"
+msgstr "Plain satin, no pattern"
+
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
 msgstr "Нічого не знайдено"
@@ -12825,10 +12937,6 @@ msgstr "Запуски"
 msgid "The agent the Agent panel talks to. Changing it starts a new chat."
 msgstr "Агент, з яким взаємодіє панель агента. Зміна агента починає новий чат."
 
-#: src/studio/settings.rs src/studio/slash.rs
-msgid "Default"
-msgstr "Типово"
-
 #: src/studio/settings.rs
 msgid "Effort"
 msgstr "Рівень міркування"
@@ -14265,10 +14373,6 @@ msgstr "Зразки"
 msgctxt "swatch grid"
 msgid "in"
 msgstr "в"
-
-#: src/studio/swatches.rs
-msgid "Columns"
-msgstr "Стовпці"
 
 #: src/studio/swatches.rs
 msgid "columns"
@@ -17164,57 +17268,3 @@ msgstr "Розмір екрана…"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Рівень масштабування"
-
-#~ msgid "Split Large Design…"
-#~ msgstr "Split Large Design…"
-
-#~ msgid "Stopped: {n} file was written"
-#~ msgid_plural "Stopped: {n} files were written"
-#~ msgstr[0] "Stopped: {n} file was written"
-#~ msgstr[1] "Stopped: {n} files were written"
-#~ msgstr[2] "Stopped: {n} files were written"
-
-#~ msgid "{n} empty tile left out"
-#~ msgid_plural "{n} empty tiles left out"
-#~ msgstr[0] "{n} empty tile left out"
-#~ msgstr[1] "{n} empty tiles left out"
-#~ msgstr[2] "{n} empty tiles left out"
-
-#~ msgid "The design has no stitches to split."
-#~ msgstr "The design has no stitches to split."
-
-#~ msgid "Split Large Design"
-#~ msgstr "Split Large Design"
-
-#~ msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-#~ msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-
-#~ msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-#~ msgstr "Лише файли машини. Щоб надрукувати великий дизайн на папері, закрийте це вікно й скористайтеся Файл › Друк › Шаблон…"
-
-#~ msgid "The files go here, named with their row and column"
-#~ msgstr "The files go here, named with their row and column"
-
-#~ msgid "Stitch order"
-#~ msgstr "Stitch order"
-
-#~ msgid "Stitch order {order} of {total}"
-#~ msgstr "Stitch order {order} of {total}"
-
-#~ msgid "Row {row} · Column {col}"
-#~ msgstr "Row {row} · Column {col}"
-
-#~ msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-#~ msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-
-#~ msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-#~ msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-
-#~ msgid "Can't split: {error}"
-#~ msgstr "Can't split: {error}"
-
-#~ msgid "Exported {n} split file to {folder}"
-#~ msgid_plural "Exported {n} split files to {folder}"
-#~ msgstr[0] "Exported {n} split file to {folder}"
-#~ msgstr[1] "Exported {n} split files to {folder}"
-#~ msgstr[2] "Exported {n} split files to {folder}"

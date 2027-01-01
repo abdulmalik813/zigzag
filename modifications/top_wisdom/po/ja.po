@@ -1467,9 +1467,85 @@ msgstr "月"
 msgid "Ribbons"
 msgstr "リボン飾り"
 
-#: shapes/starter.json src/studio/shapes.rs
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Diamond"
+msgstr "ひし形"
+
+#: src/document/patterns.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Circle"
+msgstr "円"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Spiral"
+msgstr "スパイラル"
+
+#: src/document/patterns.rs src/stitch/motif.rs
+msgid "Brick"
+msgstr "レンガ"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
+msgid "Star"
+msgstr "スター"
+
+#: src/document/patterns.rs
+msgid "Clamshell"
+msgstr "Clamshell"
+
+#: src/document/patterns.rs
+msgid "Lattice"
+msgstr "Lattice"
+
+#: shapes/starter.json src/document/patterns.rs
+msgid "Heartbeat"
+msgstr "心拍"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Zigzag"
+msgstr "ジグザグ"
+
+#: src/document/patterns.rs src/studio/swatches.rs
+msgid "Columns"
+msgstr "列数"
+
+#: src/document/patterns.rs
+msgid "Staircase"
+msgstr "Staircase"
+
+#: src/document/patterns.rs
+msgid "Rainfall"
+msgstr "Rainfall"
+
+#: src/document/patterns.rs
+msgid "Honeycomb"
+msgstr "Honeycomb"
+
+#: src/document/patterns.rs
+msgid "Chain"
+msgstr "Chain"
+
+#: src/document/patterns.rs
+msgid "Seigaiha"
+msgstr "Seigaiha"
+
+#: src/document/patterns.rs
+msgid "Ogee"
+msgstr "Ogee"
+
+#: src/document/patterns.rs
+msgid "Chevron"
+msgstr "Chevron"
+
+#: src/document/patterns.rs src/studio/dock.rs
+msgid "Wave"
+msgstr "波"
+
+#: shapes/starter.json src/document/patterns.rs src/studio/shapes.rs
 msgid "Heart"
 msgstr "ハート"
+
+#: src/document/patterns.rs src/studio/settings.rs src/studio/shapes.rs
+msgid "Triangle"
+msgstr "三角"
 
 #: shapes/starter.json
 msgid "Symbols"
@@ -1478,10 +1554,6 @@ msgstr "シンボル"
 #: shapes/starter.json
 msgid "Folk Heart"
 msgstr "フォークハート"
-
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Star"
-msgstr "スター"
 
 #: shapes/starter.json
 msgid "Sparkle"
@@ -1495,10 +1567,6 @@ msgstr "クラブ"
 msgid "Spade"
 msgstr "スペード"
 
-#: shapes/starter.json src/studio/shapes.rs
-msgid "Diamond"
-msgstr "ひし形"
-
 #: shapes/starter.json
 msgid "Peace"
 msgstr "ピース"
@@ -1510,10 +1578,6 @@ msgstr "手とハート"
 #: shapes/starter.json
 msgid "Broken Heart"
 msgstr "割れたハート"
-
-#: shapes/starter.json
-msgid "Heartbeat"
-msgstr "心拍"
 
 #: shapes/starter.json
 msgid "Shooting Star"
@@ -2535,10 +2599,6 @@ msgstr "長方形"
 msgid "Ellipse"
 msgstr "楕円形"
 
-#: src/studio/settings.rs src/studio/shapes.rs
-msgid "Triangle"
-msgstr "三角"
-
 #: src/studio/shapes.rs
 msgid "Arrow"
 msgstr "Arrow"
@@ -2805,6 +2865,14 @@ msgstr "モチーフの {share}% がタタミの列に沿っていて、見え�
 #: src/issue_text.rs
 msgid "The motif ends {gap} mm from where the next copy starts (its start, one tile to the right): a straight stitch joins them."
 msgstr "モチーフの終わりが、次のコピーの始まりから {gap} mm 離れています（モチーフの始点から 1 タイル右）：その間はまっすぐな針目でつながります。"
+
+#: src/issue_text.rs
+msgid "This pattern's lines run the same way as the satin's stitches, so almost nothing crosses them and it barely shows."
+msgstr "このパターンの線はサテンのステッチと同じ方向に走るため、ほとんど交差せず、模様がほとんど見えません。"
+
+#: src/issue_text.rs
+msgid "These settings leave the patterns no room, so the satin is sewn plain. Raise the size or the spacing."
+msgstr "この設定ではパターンの余裕がなく、サテンは無地で縫われます。サイズか間隔を広げてください。"
 
 #: src/issue_text.rs
 msgid "Part of this shape is too small to fill with yarn, and isn't sewn. Choose Outline, or make it bigger."
@@ -3577,10 +3645,6 @@ msgstr "レザー"
 msgctxt "cloth"
 msgid "Towel"
 msgstr "タオル"
-
-#: src/stitch/motif.rs
-msgid "Brick"
-msgstr "レンガ"
 
 #: src/stitch/motif.rs
 msgid "Brick (columns)"
@@ -7883,10 +7947,6 @@ msgstr "形状"
 msgid "Echo"
 msgstr "エコー"
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Circle"
-msgstr "円"
-
 #: src/studio/dock.rs
 msgid "Rays"
 msgstr "放射"
@@ -8006,14 +8066,6 @@ msgstr "形の輪郭に沿って糸を1本留めます"
 #: src/studio/dock.rs
 msgid "Fills the shape with rows of yarn"
 msgstr "形を糸の列で埋めます"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "スパイラル"
-
-#: src/studio/dock.rs
-msgid "Zigzag"
-msgstr "ジグザグ"
 
 #: src/studio/dock.rs
 msgid "The yarn goes round and round, following the outline"
@@ -8807,10 +8859,6 @@ msgid "Peak"
 msgstr "山形"
 
 #: src/studio/dock.rs
-msgid "Wave"
-msgstr "波"
-
-#: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "列の形"
 
@@ -8953,6 +9001,62 @@ msgstr "パターンのみ"
 #: src/studio/dock.rs
 msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
 msgstr "針落ち点はパターン上と、針目が「長さ」を超える箇所だけになります"
+
+#: src/studio/dock.rs
+msgid "Size X"
+msgstr "Size X"
+
+#: src/studio/dock.rs
+msgid "How long one pattern is along the column"
+msgstr "How long one pattern is along the column"
+
+#: src/studio/dock.rs
+msgid "Size Y"
+msgstr "Size Y"
+
+#: src/studio/dock.rs
+msgid "How wide one pattern is across the column"
+msgstr "How wide one pattern is across the column"
+
+#: src/studio/dock.rs
+msgid "Indent"
+msgstr "Indent"
+
+#: src/studio/dock.rs
+msgid "Distance from the column's first stitch to the first pattern"
+msgstr "Distance from the column's first stitch to the first pattern"
+
+#: src/studio/dock.rs
+msgid "Column spacing"
+msgstr "Column spacing"
+
+#: src/studio/dock.rs
+msgid "Space between one pattern and the next along the column; below 0 they overlap"
+msgstr "Space between one pattern and the next along the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Column offset"
+msgstr "Column offset"
+
+#: src/studio/dock.rs
+msgid "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+msgstr "Slides the line of patterns along the column, as a share of one pattern and the space after it"
+
+#: src/studio/dock.rs
+msgid "Row spacing"
+msgstr "Row spacing"
+
+#: src/studio/dock.rs
+msgid "Space between the rows of patterns across the column; below 0 they overlap"
+msgstr "Space between the rows of patterns across the column; below 0 they overlap"
+
+#: src/studio/dock.rs
+msgid "Row offset"
+msgstr "Row offset"
+
+#: src/studio/dock.rs
+msgid "Shifts each row along against the one before; 50% lays them like bricks"
+msgstr "Shifts each row along against the one before; 50% lays them like bricks"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -10762,6 +10866,14 @@ msgstr "マイパターン"
 msgid "All"
 msgstr "すべて"
 
+#: src/studio/patterns.rs src/studio/settings.rs src/studio/slash.rs
+msgid "Default"
+msgstr "デフォルト"
+
+#: src/studio/patterns.rs
+msgid "Plain satin, no pattern"
+msgstr "Plain satin, no pattern"
+
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
 msgstr "見つかりません"
@@ -12142,10 +12254,6 @@ msgstr "実行"
 msgid "The agent the Agent panel talks to. Changing it starts a new chat."
 msgstr "エージェントパネルが話す相手のエージェント。変更すると新しいチャットが始まります。"
 
-#: src/studio/settings.rs src/studio/slash.rs
-msgid "Default"
-msgstr "デフォルト"
-
 #: src/studio/settings.rs
 msgid "Effort"
 msgstr "労力"
@@ -13519,10 +13627,6 @@ msgstr "見本"
 msgctxt "swatch grid"
 msgid "in"
 msgstr "、"
-
-#: src/studio/swatches.rs
-msgid "Columns"
-msgstr "列数"
 
 #: src/studio/swatches.rs
 msgid "columns"
@@ -16290,51 +16394,3 @@ msgstr "画面サイズ…"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "ズーム倍率"
-
-#~ msgid "Split Large Design…"
-#~ msgstr "Split Large Design…"
-
-#~ msgid "Stopped: {n} file was written"
-#~ msgid_plural "Stopped: {n} files were written"
-#~ msgstr[0] "Stopped: {n} file was written"
-
-#~ msgid "{n} empty tile left out"
-#~ msgid_plural "{n} empty tiles left out"
-#~ msgstr[0] "{n} empty tile left out"
-
-#~ msgid "The design has no stitches to split."
-#~ msgstr "The design has no stitches to split."
-
-#~ msgid "Split Large Design"
-#~ msgstr "Split Large Design"
-
-#~ msgid "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-#~ msgstr "One file for each tile in a grid, with overlapping edges to line up and join. Each tile is centered on the hoop."
-
-#~ msgid "Machine files only. To print a large design on paper, close this window and use File › Print › Template…"
-#~ msgstr "マシンファイルのみです。大きなデザインを紙に印刷するには、このウィンドウを閉じてファイル › プリント › 型紙… を使用してください。"
-
-#~ msgid "The files go here, named with their row and column"
-#~ msgstr "The files go here, named with their row and column"
-
-#~ msgid "Stitch order"
-#~ msgstr "Stitch order"
-
-#~ msgid "Stitch order {order} of {total}"
-#~ msgstr "Stitch order {order} of {total}"
-
-#~ msgid "Row {row} · Column {col}"
-#~ msgstr "Row {row} · Column {col}"
-
-#~ msgid "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-#~ msgstr "Rows: {rows} · Columns: {cols} · Each tile {size} · Overlap {overlap}"
-
-#~ msgid "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-#~ msgstr "Tiles are {size}, larger than the hoop ({hoop}): add rows or columns."
-
-#~ msgid "Can't split: {error}"
-#~ msgstr "Can't split: {error}"
-
-#~ msgid "Exported {n} split file to {folder}"
-#~ msgid_plural "Exported {n} split files to {folder}"
-#~ msgstr[0] "Exported {n} split file to {folder}"

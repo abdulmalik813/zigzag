@@ -21,6 +21,8 @@ mod_names=(
   canvas_cursor
   print_split
   reliable_tests
+  satin_patterns
+  stitch_gaps
 )
 
 shopt -s nullglob

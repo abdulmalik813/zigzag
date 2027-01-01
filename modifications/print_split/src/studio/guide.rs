@@ -254,6 +254,11 @@ const SETTINGS: &[(&str, &str)] = &[
     ("feather_mm", "**Stitch** panel, [[Feather]] (fill, click [[Show fill settings]] beside [[Fill Style]]). Set how far the row ends vary from the outline."),
     ("feather_position", "**Stitch** panel, [[Position]] (fill, set [[Feather]] above zero). [[Inside]] shortens rows within the shape. [[Outside]] extends tips beyond its outline."),
     ("feather_side", "**Stitch** panel, [[Edges]] (fill, click [[Show fill settings]] beside [[Fill Style]] and set [[Feather]] above zero). Start and end follow the fill direction."),
+    ("flexi_layout", "**Stitch** panel, [[Layout]] row under Pattern Fill for a satin (Flexi Split): Single line, Single line, scaled, Rows or Rows, scaled. Single line runs down the middle of the column; scaled spans its width; Rows lays rows across it."),
+    ("flexi_size_mm", "**Stitch** panel, [[Size X]] and [[Size Y]] rows under Pattern Fill for a satin when Layout is Single line or Rows. Size X is the pattern's length along the column and Size Y its width across it."),
+    ("flexi_gap_mm", "**Stitch** panel, [[Column spacing]] and [[Row spacing]] rows under Pattern Fill for a satin. Row spacing shows when Layout is Rows or Rows, scaled. Below zero the patterns overlap."),
+    ("flexi_indent_mm", "**Stitch** panel, [[Indent]] row under Pattern Fill for a satin: the distance from the column's first stitch to the first pattern."),
+    ("flexi_offsets_pct", "**Stitch** panel, [[Column offset]] and [[Row offset]] rows under Pattern Fill for a satin. Row offset shows when Layout is Rows or Rows, scaled, and 50% lays the rows like bricks."),
 ];
 
 /// Text with its marks taken off: the glossary's `{alt}`, `{cmd}` and
