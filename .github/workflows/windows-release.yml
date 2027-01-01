@@ -21,8 +21,6 @@ on:
 
 permissions:
   contents: write
-  # The build cache image is stored as a package.
-  packages: write
   # Signing in to Azure without a stored password (OpenID Connect).
   id-token: write
 
@@ -83,24 +81,16 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Install crane
-        shell: pwsh
-        run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'crane'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $base = 'https://github.com/google/go-containerregistry/releases/download/v0.22.1'
-          $archive = Join-Path $dir 'go-containerregistry_Windows_x86_64.tar.gz'
-          $sums = Join-Path $dir 'checksums.txt'
-          Invoke-WebRequest -Uri "$base/go-containerregistry_Windows_x86_64.tar.gz" -OutFile $archive
-          Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sums
-          $line = Select-String -Path $sums -Pattern 'go-containerregistry_Windows_x86_64\.tar\.gz$' | Select-Object -First 1
-          if (-not $line) { throw 'No checksum for the crane archive.' }
-          $want = ($line.Line -split '\s+')[0].ToLower()
-          $got = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
-          if ($got -ne $want) { throw 'The crane archive has the wrong checksum.' }
-          tar.exe -xzf $archive -C $dir crane.exe
-          "$dir" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          & "$dir\crane.exe" version
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Keep the release build cache between runs. The action normalizes
+          # the package version, so a version bump still hits it.
+          key: windows-x86_64-msvc
+          cache-on-failure: true
+          cache-workspace-crates: true
+          # Also cache crates that are not dependencies, such as installed tools.
+          cache-all-crates: true
 
       - name: Regenerate AppIcon.ico
         shell: pwsh
@@ -111,31 +101,6 @@ jobs:
       - name: Apply modifications
         shell: bash
         run: bash modifications/apply.sh apply
-
-      # The compiled release output and downloaded crates come from a small
-      # Linux image in GitHub's package registry. It only stores two tar
-      # layers; no Linux program runs on this runner.
-      - name: Restore the build cache image
-        continue-on-error: true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -o pipefail
-          workspace=$(cygpath -u "$GITHUB_WORKSPACE")
-          ref="ghcr.io/${GITHUB_REPOSITORY,,}/build-cache:windows-x86_64-msvc"
-          printf '%s' "$GH_TOKEN" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
-          if ! crane export "$ref" - | tar -x -C "$workspace"; then
-            echo "No build cache image yet."
-            exit 0
-          fi
-          if [ -d "$workspace/.cargo/registry" ]; then
-            mkdir -p "$HOME/.cargo"
-            rm -rf "$HOME/.cargo/registry"
-            mv "$workspace/.cargo/registry" "$HOME/.cargo/registry"
-          fi
-          rm -rf "$workspace/.cargo"
-          echo "Restored the build cache image."
 
       - name: Build release binaries
         shell: pwsh
@@ -155,46 +120,6 @@ jobs:
         if: always()
         shell: bash
         run: bash modifications/apply.sh revert
-
-      # Keep the compiled crates for the next release as two tar layers in a
-      # scratch image. The runner needs no Linux container to do this.
-      - name: Save the build cache image
-        continue-on-error: true
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $ref = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower())/build-cache:windows-x86_64-msvc"
-          $dir = Join-Path $env:RUNNER_TEMP 'zigzag-cache-layers'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $targetTar = Join-Path $dir 'target.tar.gz'
-          $cargoTar = Join-Path $dir 'cargo.tar.gz'
-          $env:ZIGZAG_TARGET_TAR = $targetTar
-          $env:ZIGZAG_CARGO_TAR = $cargoTar
-          @'
-          import os, tarfile
-          def clean(info):
-              info.name = info.name.replace(chr(92), '/')
-              return info
-          roots = ['target/x86_64-pc-windows-msvc/release', 'target/release']
-          with tarfile.open(os.environ['ZIGZAG_TARGET_TAR'], 'w:gz', compresslevel=1) as t:
-              for root in roots:
-                  t.add(root, arcname=root, filter=clean)
-              names = t.getnames()
-          print('target entries:', len(names))
-          for root in roots:
-              if not any(n.startswith(root + '/build/') and '/out/' in n for n in names):
-                  raise SystemExit('Compiled files are missing from ' + root)
-              if not any(n.startswith(root + '/build/') and '/fingerprint/' in n for n in names):
-                  raise SystemExit('Build records are missing from ' + root)
-          with tarfile.open(os.environ['ZIGZAG_CARGO_TAR'], 'w:gz', compresslevel=1) as t:
-              t.add(os.path.join(os.environ['USERPROFILE'], '.cargo', 'registry'), arcname='.cargo/registry', filter=clean)
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { throw 'Could not pack the build cache.' }
-          $env:GH_TOKEN | crane.exe auth login ghcr.io -u ${{ github.actor }} --password-stdin
-          crane.exe append -f $targetTar -f $cargoTar -t $ref
-          if ($LASTEXITCODE -ne 0) { throw 'Could not push the build cache image.' }
-          Remove-Item -Recurse -Force $dir
 
       - name: Stage release folder
         id: stage
